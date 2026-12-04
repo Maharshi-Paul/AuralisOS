@@ -10,8 +10,14 @@
 [![Bare-Metal](https://img.shields.io/badge/Auto--Tuner-Intel%2FAMD%2FNVIDIA%20GPU-blueviolet.svg)](#)
 [![Windows Co-Existence](https://img.shields.io/badge/Installer-Zero%20Repartitioning%20Loopback-red.svg)](#)
 [![Boot](https://img.shields.io/badge/Boot-Hybrid%20BIOS%2FUEFI-orange.svg)](#)
+[![Base](https://img.shields.io/badge/Base-Debian%2013%20(Trixie)-A81D33.svg)](#build-pipeline--quick-start)
+[![Debian ISO CI](https://github.com/Swatikantamishra8/AuralisOS/actions/workflows/build-iso-debian.yml/badge.svg)](https://github.com/Swatikantamishra8/AuralisOS/actions/workflows/build-iso-debian.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![KWoC 2026](https://img.shields.io/badge/KWoC-2026-1d76db.svg)](#kwoc-2026)
 
 **AuralisOS** is an ultra-low-memory, multi-architecture execution platform based on Alpine Linux (x86_64, musl libc, OpenRC init). It boots in under 5 seconds, maintains an **idle memory footprint under 95 MB RAM with a full Wayland graphical desktop running**, routes binaries across four execution ecosystems (Windows PE, Android APK, Debian/Fedora Linux, and Apple macOS), and features a zero-repartitioning Windows loopback installer allowing it to co-exist inside a single `C:\AuralisOS\rootfs.img` file next to Windows.
+
+> **Current base:** AuralisOS now builds on **Debian 13 (Trixie)** with glibc ([UX-25](ISSUES.md)). The Alpine Linux pipeline described in parts of this README is kept as the legacy build. New contributors should start with the Debian build in the [Quick Start](#build-pipeline--quick-start).
 
 ---
 
@@ -162,6 +168,25 @@ Located in `installer/windows/`:
 
 ## Build Pipeline & Quick Start
 
+### Debian 13 (Trixie) build (current)
+
+Requirements: Linux (or WSL2), `git`, `docker`, `make`, `qemu-system-x86_64` and about 15 GB of free disk space.
+
+```bash
+# 1. Build the hermetic Debian builder container
+make builder-debian
+
+# 2. Build the Debian 13 live ISO -> dist/auralis-os-debian-x86_64.iso
+make iso-debian
+
+# 3. Boot it in QEMU from the CD-ROM only (256 MB RAM, no virtual disk)
+bash scripts/test-qemu.sh dist/auralis-os-debian-x86_64.iso
+```
+
+> **Safety:** always test in a virtual machine. Do not run the installer or `Auralis-Installer.exe` on your real machine while developing.
+
+### Legacy Alpine build
+
 ```bash
 # 1. Compile all native applications and Windows installer
 make desktop-bins
@@ -181,3 +206,37 @@ bash scripts/test-qemu.sh vm --vbox
 # 6. Windows Co-Existence: Run Auralis-Installer.exe as Administrator on Windows
 installer\windows\Auralis-Installer.exe --install
 ```
+
+---
+
+## Contributing
+
+Contributions of all sizes are welcome: code, documentation, testing, icons and ideas.
+
+- Read the **[Contributing Guide](CONTRIBUTING.md)** for setup, building, safe VM testing and the pull request checklist.
+- New here? Pick an issue labelled [`good first issue`](https://github.com/Swatikantamishra8/AuralisOS/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and comment that you would like to work on it.
+- The detailed backlog and design notes live in [ISSUES.md](ISSUES.md). The visual style is described in [BRANDING.md](BRANDING.md).
+
+## Community
+
+- **Questions, ideas and help:** [GitHub Discussions](https://github.com/Swatikantamishra8/AuralisOS/discussions)
+- **Bugs and tasks:** [GitHub Issues](https://github.com/Swatikantamishra8/AuralisOS/issues)
+
+## KWoC 2026
+
+AuralisOS is participating in **[Kharagpur Winter of Code 2026](https://kwoc.kossiitkgp.org)** (10 December 2026 to 31 January 2027). Our goals for the program:
+
+| Area | Goal | Level |
+| --- | --- | --- |
+| Developer experience | Clean build outputs, complete `make clean`, a `make test-debian` target, per-app docs | Easy |
+| Code quality | ShellCheck CI for all build scripts | Moderate |
+| Desktop | Wi-Fi network list in the Control Center ([#1](https://github.com/Swatikantamishra8/AuralisOS/issues/1)) | Moderate |
+| App store | Download progress for subsystem hydration ([#2](https://github.com/Swatikantamishra8/AuralisOS/issues/2)) | Moderate |
+| Virtual machines | Automatic resolution and clipboard in QEMU and VirtualBox ([#5](https://github.com/Swatikantamishra8/AuralisOS/issues/5)) | Moderate |
+| Packaging | `.deb` packages for the AuralisOS apps ([#3](https://github.com/Swatikantamishra8/AuralisOS/issues/3)) | Advanced |
+
+Issues open for KWoC participants carry the [`KWoC`](https://github.com/Swatikantamishra8/AuralisOS/issues?q=is%3Aissue+is%3Aopen+label%3AKWoC) label. Please ask in [Discussions](https://github.com/Swatikantamishra8/AuralisOS/discussions) before starting larger work.
+
+## License
+
+AuralisOS is released under the [MIT License](LICENSE).

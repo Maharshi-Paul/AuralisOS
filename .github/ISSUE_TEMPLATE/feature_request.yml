@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea or improvement for AuralisOS
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work? Mention the component (shell, store, dashboard, installer, build, ...).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: memory
+    attributes:
+      label: Low memory goal
+      options:
+        - label: I checked that this does not need a heavy new dependency (AuralisOS aims for a very small RAM footprint)
