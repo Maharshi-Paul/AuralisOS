@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="docs/images/banner.png" alt="AuralisOS: Ultra-Low-Memory Linux Distribution" width="100%">
+
 # AuralisOS: Ultra-Low-Memory Linux Distribution
 
 [![Architecture](https://img.shields.io/badge/Architecture-x86__64-blue.svg)](#)
@@ -16,6 +20,10 @@
 [![KWoC 2026](https://img.shields.io/badge/KWoC-2026-1d76db.svg)](#kwoc-2026)
 [![Discord](https://img.shields.io/badge/Discord-Join%20chat-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/FN86undGS3)
 
+**[Architecture](#architectural-highlights)** · **[Phase 5](#phase-5-bare-metal-hardware-auto-tuner--windows-co-existence)** · **[Quick Start](#build-pipeline--quick-start)** · **[Contributing](#contributing)** · **[KWoC 2026](#kwoc-2026)** · **[Discord](https://discord.gg/FN86undGS3)**
+
+</div>
+
 **AuralisOS** is an ultra-low-memory, multi-architecture execution platform based on Alpine Linux (x86_64, musl libc, OpenRC init). It boots in under 5 seconds, maintains an **idle memory footprint under 95 MB RAM with a full Wayland graphical desktop running**, routes binaries across four execution ecosystems (Windows PE, Android APK, Debian/Fedora Linux, and Apple macOS), and features a zero-repartitioning Windows loopback installer allowing it to co-exist inside a single `C:\AuralisOS\rootfs.img` file next to Windows.
 
 > **Current base:** AuralisOS now builds on **Debian 13 (Trixie)** with glibc ([UX-25](ISSUES.md)). The Alpine Linux pipeline described in parts of this README is kept as the legacy build. New contributors should start with the Debian build in the [Quick Start](#build-pipeline--quick-start).
@@ -23,6 +31,11 @@
 ---
 
 ## Architectural Highlights
+
+<p align="center"><img src="docs/images/architecture.png" alt="AuralisOS runtime: five layers from the kernel baseline to bare-metal tuning" width="100%"></p>
+
+<details>
+<summary><b>Text version of the runtime diagram</b></summary>
 
 ```
 +-------------------------------------------------------------------------------------------------+
@@ -65,9 +78,18 @@
 +-------------------------------------------------------------------------------------------------+
 ```
 
+</details>
+
+### How one double-click reaches the right world
+
+<p align="center"><img src="docs/images/router.png" alt="auralis-router sends Windows, Android, Linux and macOS apps to Wine, Waydroid, Distrobox and Darling" width="100%"></p>
+
 ---
 
 ## File Structure
+
+<details>
+<summary><b>Show the full file tree</b></summary>
 
 ```
 .
@@ -125,11 +147,16 @@
 └── README.md                  # System architecture and technical documentation
 ```
 
+</details>
+
 ---
 
 ## Phase 5: Bare-Metal Hardware Auto-Tuner & Windows Co-Existence
 
 ### 1. Bare-Metal Auto-Tuner (`auralis-hwdetect`)
+
+<p align="center"><img src="docs/images/hwdetect.png" alt="auralis-hwdetect picks GPU settings for Intel, AMD, NVIDIA and VirtualBox" width="100%"></p>
+
 An OpenRC service running in the `boot` runlevel (`/etc/init.d/auralis-hwdetect`):
 - **GPU Profiling**: Scans `lspci -nn` for VGA/Display controllers:
   - **Intel GPU**: Sets `LIBVA_DRIVER_NAME=iHD` and `MESA_LOADER_DRIVER_OVERRIDE=iris` (or `i965`/`crocus` for legacy Gen 4-7 Intel) and `WLR_DRM_NO_ATOMIC=0`.
@@ -143,6 +170,9 @@ An OpenRC service running in the `boot` runlevel (`/etc/init.d/auralis-hwdetect`
   - Generates `/etc/iwd/main.conf` with `EnableNetworkConfiguration=true` so Wi-Fi networks scan and connect directly from the `auralis-shell` Control Center.
 
 ### 2. Windows NTFS Loopback Boot Hook (`ntfsloop`)
+
+<p align="center"><img src="docs/images/ntfsloop.png" alt="The ntfsloop hook boots AuralisOS from rootfs.img on the Windows drive in six steps" width="100%"></p>
+
 Eliminates the risk and complexity of repartitioning the Windows disk:
 - **Kernel Drivers**: Uses high-performance `ntfs3` driver and `loop` driver.
 - **Boot Hook**: `/usr/share/mkinitfs/hooks/ntfsloop.sh` runs inside the initramfs:
@@ -153,6 +183,9 @@ Eliminates the risk and complexity of repartitioning the Windows disk:
   - Mounts `/dev/loop0` as `/sysroot`, bind-mounts the Windows partition to `/media/windows_c` inside the new root, and switches root.
 
 ### 3. Windows Loopback Installer (`Auralis-Installer.exe`)
+
+<p align="center"><img src="docs/images/installer.png" alt="Auralis-Installer.exe writes GRUB2 to the EFI partition and a sparse rootfs.img to C: without repartitioning" width="100%"></p>
+
 Located in `installer/windows/`:
 - **NTFS Sparse Allocation**: Creates `C:\AuralisOS\rootfs.img` as a **24 GB sparse file** using the Windows `FSCTL_SET_SPARSE` IOCTL. It takes <1 ms to create and consumes virtually 0 MB physical disk space on day one, growing only as files are written.
 - **ESP Bootloader Deployment**:
@@ -173,40 +206,83 @@ Located in `installer/windows/`:
 
 Requirements: Linux (or WSL2), `git`, `docker`, `make`, `qemu-system-x86_64` and about 15 GB of free disk space.
 
+<p align="center"><img src="docs/images/build-debian.png" alt="Build pipeline: make builder-debian, make iso-debian, then test in QEMU" width="100%"></p>
+
+**Step 1**
+
 ```bash
-# 1. Build the hermetic Debian builder container
 make builder-debian
+```
 
-# 2. Build the Debian 13 live ISO -> dist/auralis-os-debian-x86_64.iso
+Build the hermetic Debian builder container.
+
+**Step 2**
+
+```bash
 make iso-debian
+```
 
-# 3. Boot it in QEMU from the CD-ROM only (256 MB RAM, no virtual disk)
+Build the Debian 13 live ISO → `dist/auralis-os-debian-x86_64.iso`
+
+**Step 3**
+
+```bash
 bash scripts/test-qemu.sh dist/auralis-os-debian-x86_64.iso
 ```
+
+Boot it in QEMU from the CD-ROM only (256 MB RAM, no virtual disk).
 
 > **Safety:** always test in a virtual machine. Do not run the installer or `Auralis-Installer.exe` on your real machine while developing.
 
 ### Legacy Alpine build
 
+**Step 1**
+
 ```bash
-# 1. Compile all native applications and Windows installer
 make desktop-bins
+```
 
-# 2. Build the hermetic builder container
+Compile all native applications and Windows installer.
+
+**Step 2**
+
+```bash
 make builder
+```
 
-# 3. Build the Slim VM ISO (<95MB RAM Idle with GUI, Store & 4-World Router)
+Build the hermetic builder container.
+
+**Step 3**
+
+```bash
 make iso-vm
+```
 
-# 4. Boot inside QEMU with 256MB RAM constraint
+Build the Slim VM ISO (<95MB RAM Idle with GUI, Store & 4-World Router).
+
+**Step 4**
+
+```bash
 make test-vm
+```
 
-# 5. Boot inside VirtualBox (verifies software rendering fallback)
+Boot inside QEMU with 256MB RAM constraint.
+
+**Step 5**
+
+```bash
 bash scripts/test-qemu.sh vm --vbox
+```
 
-# 6. Windows Co-Existence: Run Auralis-Installer.exe as Administrator on Windows
+Boot inside VirtualBox (verifies software rendering fallback).
+
+**Step 6**
+
+```bat
 installer\windows\Auralis-Installer.exe --install
 ```
+
+Windows Co-Existence: Run Auralis-Installer.exe as Administrator on Windows.
 
 ---
 
