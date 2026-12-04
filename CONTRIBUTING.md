@@ -28,7 +28,7 @@ You do not need to know everything about operating systems to start. Issues labe
 
 ## Communication
 
-- **Questions and ideas:** [GitHub Discussions](https://github.com/Swatikantamishra8/AuralisOS/discussions)
+- **Chat, questions and ideas:** [AuralisOS Discord](https://discord.gg/FN86undGS3). Use `#help` for build and setup problems, `#kwoc-2026` for KWoC questions and `#dev` for code and pull request discussion. Important updates are posted in `#announcements`.
 - **Bugs and tasks:** [GitHub Issues](https://github.com/Swatikantamishra8/AuralisOS/issues)
 
 Please keep project conversations public so that everyone can learn from them. Before starting work on an issue, comment on it and wait until a maintainer assigns it to you. This avoids two people doing the same work.
