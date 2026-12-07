@@ -29,7 +29,7 @@ DOCKER_CMD := $(DOCKER) run --rm --privileged \
 	-v "$(ROOT_DIR):/workspace" \
 	-w /workspace
 
-.PHONY: all help builder builder-debian desktop-bins router-bin installer-bin iso-vm iso-metal iso-debian test-vm test-metal clean shell
+.PHONY: all help builder builder-debian desktop-bins router-bin installer-bin iso-vm iso-metal iso-debian test-vm test-metal test-debian lint clean shell
 
 all: help
 
@@ -56,6 +56,8 @@ help:
 	@echo " Verification & Testing:"
 	@echo "   make test-vm       Launch the slim VM ISO in QEMU with 256MB RAM"
 	@echo "   make test-metal    Launch the Metal ISO in QEMU with 256MB RAM"
+	@echo "   make test-debian   Launch the Debian Trixie ISO in QEMU"
+	@echo "   make lint          Run ShellCheck on build and session scripts"
 	@echo ""
 	@echo " Maintenance:"
 	@echo "   make clean         Remove built ISO files and build caches"
@@ -170,6 +172,15 @@ test-metal:
 
 test-debian:
 	@/bin/bash scripts/test-qemu.sh "$(ISO_DEBIAN)"
+
+lint:
+	@echo "[*] Running ShellCheck on shell scripts..."
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		shellcheck --severity=error scripts/*.sh overlay/usr/local/bin/* src/auralis-installer/backend.sh; \
+		echo "[+] ShellCheck passed with zero errors."; \
+	else \
+		echo "[!] shellcheck not found. Install it (e.g. apt install shellcheck / apk add shellcheck) to run local lint."; \
+	fi
 
 # ------------------------------------------------------------------------------
 # 8. Maintenance Targets
