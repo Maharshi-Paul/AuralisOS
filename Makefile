@@ -168,6 +168,9 @@ test-vm:
 test-metal:
 	@/bin/bash scripts/test-qemu.sh metal
 
+test-debian:
+	@/bin/bash scripts/test-qemu.sh "$(ISO_DEBIAN)"
+
 # ------------------------------------------------------------------------------
 # 8. Maintenance Targets
 # ------------------------------------------------------------------------------
@@ -179,6 +182,9 @@ clean:
 	make -C src/auralis-shell clean 2>/dev/null || true
 	make -C src/auralis-taskmgr clean 2>/dev/null || true
 	make -C src/auralis-store clean 2>/dev/null || true
+	make -C src/auralis-installer clean 2>/dev/null || true
+	make -C src/auralis-dashboard clean 2>/dev/null || true
+	make -C src/auralis-welcome clean 2>/dev/null || true
 	make -C src/auralis-router clean 2>/dev/null || true
 	make -C installer/windows clean 2>/dev/null || true
 	@echo "[+] Clean completed."
