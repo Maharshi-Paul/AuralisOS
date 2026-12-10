@@ -93,7 +93,7 @@ static GtkWidget *create_welcome_page(void) {
     gtk_widget_add_css_class(title, "tour-page-title");
     gtk_box_append(GTK_BOX(box), title);
 
-    GtkWidget *subtitle = gtk_label_new("Liquid Glass Edition • Extreme Efficiency (<95MB Idle RAM)");
+    GtkWidget *subtitle = gtk_label_new("Liquid Glass Edition • Extreme Efficiency");
     gtk_widget_add_css_class(subtitle, "tour-page-subtitle");
     gtk_box_append(GTK_BOX(box), subtitle);
 
