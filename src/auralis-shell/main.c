@@ -564,7 +564,7 @@ static void create_launcher_window(GtkApplication *app) {
 
     const char *username = g_get_user_name();
     char user_str[64];
-    snprintf(user_str, sizeof(user_str), "❖ %s @ auralis (<95MB Idle)", (username && strlen(username) > 0) ? username : "auralis");
+    snprintf(user_str, sizeof(user_str), "❖ %s @ auralis", (username && strlen(username) > 0) ? username : "auralis");
     GtkWidget *user_lbl = gtk_label_new(user_str);
     gtk_widget_add_css_class(user_lbl, "user-badge");
     gtk_box_append(GTK_BOX(footer_box), user_lbl);
