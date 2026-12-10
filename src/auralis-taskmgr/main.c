@@ -297,7 +297,13 @@ static gboolean refresh_process_list(gpointer user_data) {
         }
     }
 
-    snprintf(buf, sizeof(buf), "Active Processes: %d | Idle Budget: <95 MB | ZRAM: zstd active", process_count);
+    if (ram_total > 0)
+        snprintf(buf, sizeof(buf), "Active Processes: %d | RAM: %.0f / %.0f MB | ZRAM: zstd active",
+                 process_count, ram_used, ram_total);
+    else
+        snprintf(buf, sizeof(buf), "Active Processes: %d | RAM: unavailable | ZRAM: zstd active",
+                 process_count);
+
     gtk_label_set_text(GTK_LABEL(lbl_status), buf);
 
     return G_SOURCE_CONTINUE;
@@ -366,7 +372,7 @@ static void on_stop_subsystems_clicked(GtkButton *btn, gpointer user_data) {
         close(fd);
     }
 
-    gtk_label_set_text(GTK_LABEL(lbl_status), "✓ Stopped idle caches & compacted memory (<95MB Idle Enforcement)");
+    gtk_label_set_text(GTK_LABEL(lbl_status), "✓ Stopped idle caches & compacted memory");
     refresh_process_list(NULL);
 }
 
@@ -466,7 +472,7 @@ static void on_app_activate(GtkApplication *app, gpointer user_data) {
     /* RAM Card */
     GtkWidget *card_ram = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
     gtk_widget_add_css_class(card_ram, "metrics-card");
-    GtkWidget *t_ram = gtk_label_new("Physical RAM (<95MB Idle)");
+    GtkWidget *t_ram = gtk_label_new("Physical RAM");
     gtk_widget_add_css_class(t_ram, "metric-title");
     gtk_widget_set_halign(t_ram, GTK_ALIGN_START);
     lbl_ram_val = gtk_label_new("0 MB / 0 MB");
