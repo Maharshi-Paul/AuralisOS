@@ -122,6 +122,11 @@ cd "$OUT_DIR"
 sha256sum "$(basename "$TARGET_ISO")" > "$(basename "$TARGET_ISO").sha256"
 chmod -R a+rw "$OUT_DIR" 2>/dev/null || true
 
+# Fix ownership when running in Docker (HOST_UID/HOST_GID passed from Makefile)
+if [ -n "${HOST_UID:-}" ] && [ -n "${HOST_GID:-}" ]; then
+    chown -R "$HOST_UID:$HOST_GID" "$OUT_DIR" 2>/dev/null || true
+fi
+
 ISO_SIZE_BYTES="$(stat -c%s "$TARGET_ISO" 2>/dev/null || stat -f%z "$TARGET_ISO" 2>/dev/null || wc -c < "$TARGET_ISO")"
 ISO_SIZE_MB=$(( ISO_SIZE_BYTES / 1024 / 1024 ))
 SHA256_HASH="$(cut -d' ' -f1 < "${TARGET_ISO}.sha256")"

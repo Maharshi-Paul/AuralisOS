@@ -157,7 +157,7 @@ iso-debian:
 		/bin/bash scripts/build-iso-debian.sh "$(DIST_DIR)"; \
 	else \
 		echo "[*] Executing via Debian Docker builder container..."; \
-		$(DOCKER) run --rm --privileged -v "$(ROOT_DIR):/workspace" -w /workspace $(IMAGE_DEBIAN) /bin/bash scripts/build-iso-debian.sh /workspace/dist; \
+		$(DOCKER) run --rm --privileged -v "$(ROOT_DIR):/workspace" -w /workspace -e HOST_UID=$(shell id -u) -e HOST_GID=$(shell id -g) $(IMAGE_DEBIAN) /bin/bash scripts/build-iso-debian.sh /workspace/dist; \
 	fi
 	@echo "[+] Debian Trixie Live ISO built successfully at: $(ISO_DEBIAN)"
 
