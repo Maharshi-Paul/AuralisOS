@@ -89,62 +89,86 @@
 ## File Structure
 
 <details>
-<summary><b>Show the full file tree</b></summary>
+<summary><b>Show the repository file tree</b></summary>
 
 ```
 .
-├── Dockerfile.builder         # Hermetic Alpine build container with ISO, GTK4, & Go toolchain
-├── Makefile                   # Build targets (builder, router-bin, installer-bin, desktop-bins, iso-*)
-├── mkimg.auralis.sh           # Alpine mkimage profile script (kernel, cmdline, APKs, ntfsloop feature)
-├── genapkovl-auralis.sh       # Root overlay generator (OpenRC runlevels, configs, udev, zram, desktop)
-├── BRANDING.md                # Liquid Glass visual identity, color palette, typography & CLI guide
-├── installer/
-│   └── windows/               # Windows Loopback Co-Existence Installer
-│       ├── main.go            # 24GB sparse file creator, ESP mounter, BCD dual-boot registration
-│       ├── Makefile           # Windows PE executable build recipe
-│       └── Auralis-Installer.exe # Standalone Windows GUI installer executable
-├── overlay/
-│   ├── etc/
-│   │   ├── auralis/
-│   │   │   └── catalog.json   # Curated cross-platform application store catalog
-│   │   ├── binfmt.d/
-│   │   │   └── auralis.conf   # Kernel binfmt_misc PE (MZ) and Mach-O magic bytes registration
-│   │   ├── init.d/
-│   │   │   ├── auralis-hwdetect # Bare-Metal Hardware Auto-Tuner & Driver Optimizer service
-│   │   │   └── auralis-reaper   # OpenRC service definition for auralis-reaper daemon
-│   │   ├── mkinitfs/
-│   │   │   └── features.d/
-│   │   │       ├── ntfsloop.files   # Initramfs files list for Windows loopback boot
-│   │   │       └── ntfsloop.modules # Kernel storage & NTFS drivers (ntfs3, loop, nvme)
-│   │   ├── wayfire/
-│   │   │   └── wayfire.ini    # Wayfire compositor configuration (Dual-Kawase blur, keybindings)
-│   │   └── xdg/
-│   │       └── mimeapps.list  # Default MIME associations for auralis-router in file managers
-│   └── usr/
-│       ├── bin/
-│       │   └── auralis-reaper # 45s idle memory reclamation supervisor daemon
-│       ├── local/bin/
-│       │   ├── auralis-hydrate  # Privileged SquashFS download & loop-mount helper script
-│       │   └── auralis-session  # Wayland session wrapper with VirtualBox software fallback
-│       └── share/
-│           ├── applications/
-│           │   ├── auralis-router.desktop # Universal desktop entry for all 6 MIME types
-│           │   └── auralis-store.desktop  # App Store & Subsystem Hydrator launcher
-│           └── mkinitfs/
-│               └── hooks/
-│                   └── ntfsloop.sh    # Pre-root initramfs loopback mount hook
-├── src/
-│   ├── auralis-router/        # Universal 4-World Binary Router (Go static binary)
-│   ├── auralis-shell/         # Native C / GTK4 / gtk4-layer-shell "Liquid Glass" desktop shell
-│   ├── auralis-store/         # Native C / GTK4 App Store & Subsystems Hydrator GUI
-│   └── auralis-taskmgr/       # Native C / GTK4 Task Manager
-├── profiles/
-│   ├── mkimg.auralis.sh       # Profile delegate for modular search paths
-│   └── genapkovl-auralis.sh   # Overlay delegate
-├── scripts/
-│   ├── build-iso.sh           # Autonomous ISO builder & post-processor
-│   └── test-qemu.sh           # Hypervisor verification runner (256 MB RAM)
-└── README.md                  # System architecture and technical documentation
+├── .github/                                # GitHub Actions workflows and contribution templates
+│   ├── ISSUE_TEMPLATE/                     # Bug and feature request templates
+│   ├── PULL_REQUEST_TEMPLATE.md            # Pull request checklist
+│   └── workflows/                          # ISO build automation
+│       ├── build-iso-debian.yml            # Debian live ISO build
+│       └── build-iso.yml                   # Legacy Alpine ISO build
+├── .gitignore                              # Ignore build outputs, scratch files and editor metadata
+├── BRANDING.md                             # Liquid Glass visual identity, typography and CLI style
+├── CONTRIBUTING.md                         # Development setup and contribution workflow
+├── Dockerfile.builder                      # Legacy Alpine ISO builder and desktop toolchain
+├── Dockerfile.builder.debian               # Debian 13 live-build container
+├── ISSUES.md                               # History and status of UX issues
+├── LICENSE                                 # MIT license
+├── Makefile                                # Build, test and clean targets for ISOs and apps
+├── PROJECT_STATUS.md                       # Architecture status report and roadmap
+├── README.md                               # Project overview, architecture and build guide
+├── build/                                  # ISO build configuration
+│   └── debian/                             # Debian 13 (Trixie) live-build configuration
+├── docs/                                   # Documentation assets
+│   ├── KWOC_GUIDE.md                       # KWoC onboarding and contribution guide
+│   └── images/                             # Diagrams and screenshots used in the README
+├── genapkovl-auralis.sh                    # Legacy Alpine root filesystem overlay generator
+├── installer/                              # Standalone installer tooling
+│   └── windows/                            # Windows Loopback Co-Existence Installer
+│       ├── Makefile                        # Windows PE executable build recipe
+│       └── main.go                         # Sparse disk image creation and Windows boot registration
+├── mkimg.auralis.sh                        # Legacy Alpine mkimage profile for the ISO
+├── overlay/                                # Configuration and assets copied into the live system
+│   ├── etc/                                # System and desktop configuration
+│   │   ├── auralis/                        # AuralisOS application configuration
+│   │   │   └── catalog.json                # Curated cross-platform application store catalog
+│   │   ├── binfmt.d/                       # Executable format registrations
+│   │   │   └── auralis.conf                # Kernel binfmt_misc PE (MZ) and Mach-O magic bytes registration
+│   │   ├── init.d/                         # Legacy Alpine OpenRC services
+│   │   │   ├── auralis-hwdetect            # Bare-Metal Hardware Auto-Tuner & Driver Optimizer service
+│   │   │   └── auralis-reaper              # OpenRC service definition for auralis-reaper daemon
+│   │   ├── mkinitfs/                       # Legacy Alpine initramfs configuration
+│   │   │   └── features.d/                 # Legacy Alpine initramfs feature definitions
+│   │   │       ├── ntfsloop.files          # Initramfs files list for Windows loopback boot
+│   │   │       └── ntfsloop.modules        # Kernel storage & NTFS drivers (ntfs3, loop, nvme)
+│   │   ├── wayfire/                        # Wayfire compositor configuration
+│   │   │   └── wayfire.ini                 # Wayfire compositor configuration (Dual-Kawase blur, keybindings)
+│   │   └── xdg/                            # Desktop-wide defaults
+│   │       └── mimeapps.list               # Default MIME associations for auralis-router in file managers
+│   └── usr/                                # System tools and shared assets
+│       ├── bin/                            # System executables
+│       │   └── auralis-reaper              # 45s idle memory reclamation supervisor daemon
+│       ├── local/bin/                      # AuralisOS helper scripts
+│       │   ├── auralis-hydrate             # Privileged SquashFS download & loop-mount helper script
+│       │   ├── auralis-session             # Wayland session wrapper with VirtualBox software fallback
+│       │   └── auralis-wallpaper           # Wallpaper selector script
+│       └── share/                          # Desktop assets and integration files
+│           ├── applications/               # Desktop launchers and MIME handler entries
+│           ├── backgrounds/                # AuralisOS wallpapers
+│           ├── icons/                      # Application icons for the hicolor theme
+│           ├── mkinitfs/                   # Legacy Alpine initramfs hooks
+│           │   └── hooks/                  # Legacy Alpine initramfs boot hooks
+│           │       └── ntfsloop.sh         # Pre-root initramfs loopback mount hook
+│           └── pixmaps/                    # Application icons in the shared pixmap directory
+├── profiles/                               # Legacy Alpine ISO profile scripts
+│   ├── genapkovl-auralis.sh                # Legacy Alpine root filesystem overlay generator
+│   └── mkimg.auralis.sh                    # Legacy Alpine mkimage profile
+├── scripts/                                # ISO build and QEMU test scripts
+│   ├── build-in-wsl.sh                     # Legacy Alpine build wrapper for WSL
+│   ├── build-iso-debian.sh                 # Debian live ISO build script
+│   ├── build-iso.sh                        # Legacy Alpine ISO builder and post-processor
+│   └── test-qemu.sh                        # QEMU live ISO test runner
+└── src/                                    # AuralisOS desktop applications and binary router
+    ├── README.md                           # Overview and build notes for native apps
+    ├── auralis-dashboard/                  # C / GTK4 system telemetry dashboard
+    ├── auralis-installer/                  # C / GTK4 graphical installer and shell backend
+    ├── auralis-router/                     # Go router for binaries from multiple runtimes
+    ├── auralis-shell/                      # C / GTK4 desktop shell with gtk4-layer-shell
+    ├── auralis-store/                      # C / GTK4 app store and subsystem hydration
+    ├── auralis-taskmgr/                    # C / GTK4 task manager
+    └── auralis-welcome/                    # C / GTK4 first-boot welcome and onboarding app
 ```
 
 </details>
