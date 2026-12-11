@@ -94,6 +94,24 @@ static void read_disk_info(double *frac, unsigned long *avail_gb, unsigned long 
     }
 }
 
+static void read_zram_info(unsigned long long *size_kb, unsigned long long *used_kb) {
+    *size_kb = 0;
+    *used_kb = 0;
+    FILE *f = fopen("/proc/swaps", "r");
+    if (!f) return;
+    char line[256], name[128], type[32];
+    unsigned long long size, used;
+    while (fgets(line, sizeof(line), f)) {
+        if (sscanf(line, "%127s %31s %llu %llu", name, type, &size, &used) == 4) {
+            if (strncmp(name, "/dev/zram", 9) == 0) {
+                *size_kb += size;
+                *used_kb += used;
+            }
+        }
+    }
+    fclose(f);
+}
+
 static gboolean update_telemetry(gpointer data) {
     DashboardApp *app = (DashboardApp *)data;
     
@@ -122,6 +140,21 @@ static gboolean update_telemetry(gpointer data) {
     snprintf(disk_str, sizeof(disk_str), "%lu GB Free of %lu GB", avail_gb, total_gb);
     gtk_label_set_text(GTK_LABEL(app->lbl_disk), disk_str);
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_disk), disk_frac);
+
+    /* 3b. ZRAM */
+    unsigned long long zram_size_kb, zram_used_kb;
+    read_zram_info(&zram_size_kb, &zram_used_kb);
+    char zram_str[128];
+    if (zram_size_kb == 0) {
+        snprintf(zram_str, sizeof(zram_str), "ZRAM inactive");
+        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram), 0.0);
+    } else {
+        snprintf(zram_str, sizeof(zram_str), "%llu MB / %llu MB (zstd)",
+                 zram_used_kb / 1024, zram_size_kb / 1024);
+        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram),
+                                      (double)zram_used_kb / (double)zram_size_kb);
+    }
+    gtk_label_set_text(GTK_LABEL(app->lbl_zram), zram_str);
     
     /* 4. Subsystem Mount States */
     FILE *fmount = fopen("/proc/mounts", "r");
@@ -274,11 +307,11 @@ static void on_activate(GtkApplication *gtk_app, gpointer user_data) {
     GtkWidget *lbl_zram_title = gtk_label_new("ZRAM COMPRESSED SWAP");
     gtk_widget_add_css_class(lbl_zram_title, "metric-title");
     gtk_widget_set_halign(lbl_zram_title, GTK_ALIGN_START);
-    app->lbl_zram = gtk_label_new("150% RAM (zstd algo)");
+    app->lbl_zram = gtk_label_new("Reading...");
     gtk_widget_add_css_class(app->lbl_zram, "metric-value");
     gtk_widget_set_halign(app->lbl_zram, GTK_ALIGN_START);
     app->bar_zram = gtk_progress_bar_new();
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram), 0.15);
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram), 0.0);
     gtk_widget_add_css_class(app->bar_zram, "metric-progress");
     GtkWidget *lbl_zram_sub = gtk_label_new("Swappiness: 180 (Instant Reclamation)");
     gtk_widget_add_css_class(lbl_zram_sub, "metric-sub");
