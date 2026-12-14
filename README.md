@@ -258,6 +258,19 @@ Boot it in QEMU from the CD-ROM only (2048 MB RAM by default, no virtual disk). 
 
 > **Safety:** always test in a virtual machine. Do not run the installer or `Auralis-Installer.exe` on your real machine while developing.
 
+### Testing UEFI boot
+
+Most modern computers start in UEFI mode. Install the OVMF firmware once (`sudo apt install ovmf` on Debian, Ubuntu or Mint), then:
+
+```bash
+make test-uefi              # Alpine VM ISO
+make test-uefi ISO=debian   # Debian ISO
+```
+
+The same thing without `make`: `UEFI=1 bash scripts/test-qemu.sh debian`. The ISO boots from a virtual CD-ROM with no disk attached. It uses 2048 MB of RAM by default, like the other test targets; set `RAM=<MB>` to change it.
+
+In VirtualBox, create a VM with no hard disk, tick **Enable EFI** under **Settings > System**, give it at least 2048 MB of RAM and attach the ISO as the optical drive.
+
 ### Legacy Alpine build
 
 **Step 1**

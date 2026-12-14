@@ -31,7 +31,7 @@ DOCKER_CMD := $(DOCKER) run --rm --privileged \
 	-v "$(ROOT_DIR):/workspace" \
 	-w /workspace
 
-.PHONY: all help builder builder-debian desktop-bins router-bin installer-bin iso-vm iso-metal iso-debian test-vm test-metal test-debian lint clean shell
+.PHONY: all help builder builder-debian desktop-bins router-bin installer-bin iso-vm iso-metal iso-debian test-vm test-metal test-debian test-uefi lint clean shell
 
 all: help
 
@@ -59,6 +59,7 @@ help:
 	@echo "   make test-vm       Launch the slim VM ISO in QEMU (2048MB RAM, RAM=<MB> to change)"
 	@echo "   make test-metal    Launch the Metal ISO in QEMU (2048MB RAM, RAM=<MB> to change)"
 	@echo "   make test-debian   Launch the Debian Trixie ISO in QEMU"
+	@echo "   make test-uefi     Launch an ISO with UEFI firmware (ISO=vm or ISO=debian)"
 	@echo "   make lint          Run ShellCheck on build and session scripts"
 	@echo ""
 	@echo " Maintenance:"
@@ -174,6 +175,12 @@ test-metal:
 
 test-debian:
 	@RAM=$(RAM) /bin/bash scripts/test-qemu.sh "$(ISO_DEBIAN)"
+
+# UEFI boot via OVMF. Choose the image with ISO=vm (default) or ISO=debian
+ISO ?= vm
+
+test-uefi:
+	@UEFI=1 RAM=$(RAM) /bin/bash scripts/test-qemu.sh "$(ISO)"
 
 lint:
 	@echo "[*] Running ShellCheck on shell scripts..."

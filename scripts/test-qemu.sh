@@ -34,6 +34,9 @@ TARGET_INPUT="${1:-vm}"
 USE_VBOX=false
 HEADLESS=false
 USE_UEFI=false
+if [ "${UEFI:-0}" = "1" ]; then
+    USE_UEFI=true
+fi
 
 # Parse command line flags
 shift || true
@@ -58,6 +61,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+BOOT_MODE="BIOS"
+if [ "$USE_UEFI" = true ]; then
+    BOOT_MODE="UEFI"
+fi
+
 # Resolve ISO path
 ISO_FILE=""
 if [ -f "$TARGET_INPUT" ]; then
@@ -77,6 +85,7 @@ echo -e "${CYAN}================================================================
 echo -e "${BOLD} AuralisOS Hypervisor Test Launcher (Liquid Glass GUI)${RESET}"
 echo -e " Target ISO : ${BOLD}${ISO_FILE}${RESET}"
 echo -e " RAM        : ${GREEN}${BOLD}${RAM} MB${RESET} (change with RAM=<MB>, for example RAM=4096)"
+echo -e " Firmware   : ${BOOT_MODE}"
 echo -e " CPU Cores  : 2 vCPUs"
 echo -e "${CYAN}================================================================${RESET}"
 
@@ -130,6 +139,10 @@ if [ "$USE_VBOX" = true ] || (! command -v qemu-system-x86_64 >/dev/null 2>&1 &&
         --boot2 none \
         --boot3 none \
         --boot4 none
+
+    if [ "$USE_UEFI" = true ]; then
+        VBoxManage modifyvm "$VM_NAME" --firmware efi
+    fi
 
     # Configure storage controller and attach ISO
     VBoxManage storagectl "$VM_NAME" --name "IDE Controller" --add ide
@@ -185,26 +198,58 @@ QEMU_ARGS=(
     "-device" "virtio-net-pci,netdev=net0"
 )
 
-# Optional UEFI Firmware Boot
+# UEFI Firmware Boot (OVMF)
 if [ "$USE_UEFI" = true ]; then
-    OVMF_CODE=""
-    for path in \
-        "/usr/share/OVMF/OVMF_CODE.fd" \
-        "/usr/share/edk2/x64/OVMF_CODE.4MB.fd" \
-        "/usr/share/ovmf/OVMF.fd" \
-        "/usr/share/qemu/OVMF.fd" \
-        "/opt/homebrew/share/qemu/edk2-x86_64-code.fd"; do
-        if [ -f "$path" ]; then
-            OVMF_CODE="$path"
-            break
-        fi
-    done
+    OVMF_CODE="${OVMF_CODE:-}"
+    OVMF_VARS="${OVMF_VARS:-}"
 
-    if [ -n "$OVMF_CODE" ]; then
-        echo -e "[*] UEFI Boot Mode: Loading OVMF firmware (${OVMF_CODE})..."
+    if [ -z "$OVMF_CODE" ]; then
+        # Split firmware as "code:vars". Debian 13 and Ubuntu 24.04 use the _4M names.
+        for pair in \
+            "/usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd" \
+            "/usr/share/OVMF/OVMF_CODE.fd:/usr/share/OVMF/OVMF_VARS.fd" \
+            "/usr/share/edk2/ovmf/OVMF_CODE.fd:/usr/share/edk2/ovmf/OVMF_VARS.fd" \
+            "/usr/share/edk2/x64/OVMF_CODE.4m.fd:/usr/share/edk2/x64/OVMF_VARS.4m.fd" \
+            "/usr/share/edk2/x64/OVMF_CODE.4MB.fd:/usr/share/edk2/x64/OVMF_VARS.4MB.fd" \
+            "/opt/homebrew/share/qemu/edk2-x86_64-code.fd:/opt/homebrew/share/qemu/edk2-i386-vars.fd"; do
+            if [ -f "${pair%%:*}" ] && [ -f "${pair##*:}" ]; then
+                OVMF_CODE="${pair%%:*}"
+                OVMF_VARS="${pair##*:}"
+                break
+            fi
+        done
+    fi
+
+    if [ -z "$OVMF_CODE" ]; then
+        # Single-file firmware images
+        for path in "/usr/share/ovmf/OVMF.fd" "/usr/share/qemu/OVMF.fd"; do
+            if [ -f "$path" ]; then
+                OVMF_CODE="$path"
+                break
+            fi
+        done
+    fi
+
+    if [ -z "$OVMF_CODE" ] || [ ! -f "$OVMF_CODE" ] || { [ -n "$OVMF_VARS" ] && [ ! -f "$OVMF_VARS" ]; }; then
+        echo -e "${RED}[!] OVMF (UEFI firmware) not found.${RESET}"
+        echo -e "    Debian/Ubuntu/Mint : sudo apt install ovmf"
+        echo -e "    Fedora             : sudo dnf install edk2-ovmf"
+        echo -e "    Arch               : sudo pacman -S edk2-ovmf"
+        echo -e "    macOS (Homebrew)   : brew install qemu"
+        echo -e "    Or point to it: OVMF_CODE=/path/code.fd OVMF_VARS=/path/vars.fd make test-uefi"
+        exit 1
+    fi
+
+    echo -e "[*] UEFI Boot Mode: Loading OVMF firmware (${OVMF_CODE})..."
+    if [ -n "$OVMF_VARS" ]; then
+        # The firmware writes its settings to VARS, so give it a throwaway copy
+        VARS_COPY="$(mktemp)"
+        trap 'rm -f "$VARS_COPY"' EXIT
+        cp "$OVMF_VARS" "$VARS_COPY"
         QEMU_ARGS+=("-drive" "if=pflash,format=raw,readonly=on,file=${OVMF_CODE}")
+        QEMU_ARGS+=("-drive" "if=pflash,format=raw,file=${VARS_COPY}")
     else
-        echo -e "${YELLOW}[!] UEFI flag passed but OVMF firmware not found in standard paths. Falling back to BIOS.${RESET}"
+        QEMU_ARGS+=("-bios" "$OVMF_CODE")
     fi
 fi
 
@@ -221,4 +266,5 @@ fi
 
 # Launch QEMU
 echo -e "${GREEN}[+] Booting AuralisOS...${RESET}\n"
-exec qemu-system-x86_64 ${ACCEL_OPTS} "${QEMU_ARGS[@]}"
+# Not exec: the EXIT trap has to remove the UEFI VARS copy
+qemu-system-x86_64 ${ACCEL_OPTS} "${QEMU_ARGS[@]}"
