@@ -43,6 +43,10 @@ case "$CHOSEN" in
         IMG="$BG_DIR/auralis-cute-animals.png"
         NAME="cute-animals"
         ;;
+    nature-scenery)
+        IMG="$BG_DIR/auralis-nature-scenery.png"
+        NAME="nature-scenery"
+        ;;
     dark)
         IMG="$BG_DIR/auralis-glass-dark.png"
         NAME="dark"
@@ -67,6 +71,7 @@ case "$CHOSEN" in
         echo "  - oralys-clean : Auralis-OS Clean Zen Mist"
         echo "  - sky-heaven   : Auralis-OS Lightweight Sky Heaven"
         echo "  - cute-animals : Auralis-OS Cute Cartoon Animals"
+        echo "  - nature-scenery : Auralis-OS Alpine Lake & Mountains"
         echo "  - dark         : Midnight Glass / Deep Onyx"
         echo "  - aurora       : Aurora Borealis Liquid Glass"
         echo "  - cyber        : Cyber Obsidian & Neon Grid"
