@@ -1,0 +1,163 @@
+# Telugu translations for AuralisOS package.
+# Copyright (C) 2026 THE AuralisOS'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the AuralisOS package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AuralisOS\n"
+"Report-Msgid-Bugs-To: https://github.com/Swatikantamishra8/AuralisOS/issues\n"
+"POT-Creation-Date: 2026-12-13 19:02+0530\n"
+"PO-Revision-Date: 2026-12-14 22:50+0530\n"
+"Last-Translator: AuralisOS Team\n"
+"Language-Team: Telugu\n"
+"Language: te\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. TRANSLATORS: progress label, for example "Step 2 of 5"
+#, c-format
+msgid "Step %d of %d"
+msgstr "దశ %d / %d"
+
+msgid "Finish Tour ✓"
+msgstr "టూర్ పూర్తి చేయండి ✓"
+
+msgid "Next Step →"
+msgstr "తదుపరి దశ →"
+
+msgid "Welcome to AuralisOS Apprenticeship"
+msgstr "AuralisOS అప్రెంటిస్‌షిప్‌కు స్వాగతం"
+
+msgid "Liquid Glass Edition • Extreme Efficiency"
+msgstr "Liquid Glass ఎడిషన్ • అత్యధిక సామర్థ్యం"
+
+msgid ""
+"• Musl Libc & Alpine Linux Core: Built with zero systemd bloat for lightning-fast responsiveness.\n"
+"• Liquid Glass Compositor: Wayfire Wayland environment featuring signature Dual-Kawase blur.\n"
+"• ZRAM Compressed Memory: Enforces 150% RAM swap with aggressive compaction (vm.swappiness=180).\n"
+"• 4-World Subsystem Gateway: Run Windows (.exe), Android (.apk), and Linux (.deb/.rpm) natively."
+msgstr ""
+"• Musl Libc & Alpine Linux కోర్: systemd భారం లేకుండా మెరుపు వేగంతో పనిచేసేలా నిర్మించబడింది.\n"
+"• Liquid Glass కంపోజిటర్: ప్రత్యేక Dual-Kawase బ్లర్‌తో కూడిన Wayfire Wayland వాతావరణం.\n"
+"• ZRAM కంప్రెస్డ్ మెమరీ: 150% RAM స్వాప్ మరియు వేగవంతమైన కంప్రెషన్ (vm.swappiness=180).\n"
+"• 4-World సబ్‌సిస్టమ్ గేట్‌వే: Windows (.exe), Android (.apk) మరియు Linux (.deb/.rpm) యాప్‌లను నేరుగా నడపండి."
+
+msgid "Mastering the Desktop: Keyboard Cheatsheet"
+msgstr "డెస్క్‌టాప్ నైపుణ్యం: కీబోర్డ్ షార్ట్‌కట్ జాబితా"
+
+msgid "Everything in AuralisOS is reachable in a single instant keypress"
+msgstr "AuralisOS లో ప్రతిదీ ఒకే కీ నొక్కడం ద్వారా వెంటనే అందుబాటులో ఉంటుంది"
+
+msgid "Toggle Start Menu & Search Launcher"
+msgstr "స్టార్ట్ మెనూ మరియు సెర్చ్ లాంచర్ తెరవండి లేదా మూయండి"
+
+msgid "Open Real-Time System Dashboard & Telemetry"
+msgstr "రియల్-టైమ్ సిస్టమ్ డ్యాష్‌బోర్డ్ మరియు టెలిమెట్రీ తెరవండి"
+
+msgid "Open Auralis Task Manager & Process Monitor"
+msgstr "Auralis టాస్క్ మేనేజర్ మరియు ప్రాసెస్ మానిటర్ తెరవండి"
+
+msgid "Launch Foot Terminal (Ultra-Low 2MB Footprint)"
+msgstr "Foot టెర్మినల్ తెరవండి (కేవలం 2MB మెమరీ)"
+
+msgid "Switch Virtual Workspaces Instantly"
+msgstr "వర్చువల్ వర్క్‌స్పేస్‌లను వెంటనే మార్చండి"
+
+msgid "Toggle Dual-Kawase Liquid Glass Blur Effect"
+msgstr "Dual-Kawase Liquid Glass బ్లర్ ఎఫెక్ట్ ఆన్/ఆఫ్ చేయండి"
+
+msgid "Close Active Window"
+msgstr "ప్రస్తుత విండోను మూసివేయండి"
+
+msgid "Multi-World Architecture: 4 Operating Systems in 1"
+msgstr "మల్టీ-వరల్డ్ ఆర్కిటెక్చర్: ఒకేదానిలో 4 ఆపరేటింగ్ సిస్టమ్‌లు"
+
+msgid "Run foreign applications natively without running heavyweight virtual machines"
+msgstr "భారీ వర్చువల్ మెషీన్లు లేకుండానే ఇతర సిస్టమ్ యాప్‌లను నేరుగా నడపండి"
+
+msgid "Native Wayland Wine 9.x Driver"
+msgstr "నేటివ్ Wayland Wine 9.x డ్రైవర్"
+
+msgid "Direct DirectX/Vulkan execution with zero X11 overhead."
+msgstr "X11 భారం లేకుండా నేరుగా DirectX/Vulkan అమలు."
+
+msgid "Waydroid LineageOS Subsystem"
+msgstr "Waydroid LineageOS సబ్‌సిస్టమ్"
+
+msgid "Multi-window Android apps rendered straight to Wayland."
+msgstr "బహుళ-విండో Android యాప్‌లు నేరుగా Wayland లో కనిపిస్తాయి."
+
+msgid "Distrobox + Podman Containers"
+msgstr "Distrobox + Podman కంటైనర్లు"
+
+msgid "Run software packages from Ubuntu, Debian, Arch & Fedora."
+msgstr "Ubuntu, Debian, Arch మరియు Fedora సాఫ్ట్‌వేర్ ప్యాకేజీలను నడపండి."
+
+msgid "Darling Translation Subsystem"
+msgstr "Darling అనువాద సబ్‌సిస్టమ్"
+
+msgid "Runs command-line Mach-O binaries and Apple frameworks."
+msgstr "కమాండ్-లైన్ Mach-O బైనరీలు మరియు Apple ఫ్రేమ్‌వర్క్‌లను నడుపుతుంది."
+
+msgid "Modular Hydration: 0 MB Idle RAM"
+msgstr "మాడ్యులర్ హైడ్రేషన్: నిష్క్రియ స్థితిలో 0 MB RAM"
+
+msgid "Subsystems sleep in compressed layers and hydrate only when needed"
+msgstr "సబ్‌సిస్టమ్‌లు కంప్రెస్డ్ లేయర్లలో నిద్రిస్తాయి మరియు అవసరమైనప్పుడు మాత్రమే ప్రారంభమవుతాయి"
+
+msgid ""
+"Traditional Linux desktops keep dozens of daemons running, wasting 1-2 GB of RAM.\n"
+"\n"
+"AuralisOS uses Modular Hydration:\n"
+"• Standby Mode: Runtimes reside as compressed SquashFS layers in /var/lib/auralis/subsystems.\n"
+"• Instant Hydration: Launching an app mounts the subsystem in under 0.5s via loopback.\n"
+"• Automatic Reaping: The background reaper unmounts idle layers after applications close.\n"
+"\n"
+"You can manage and download runtime packages anytime inside the Auralis Store."
+msgstr ""
+"సాధారణ Linux డెస్క్‌టాప్‌లు డజన్ల కొద్దీ డెమన్‌లను నడుపుతూ 1-2 GB RAM ను వృథా చేస్తాయి.\n"
+"\n"
+"AuralisOS మాడ్యులర్ హైడ్రేషన్‌ను ఉపయోగిస్తుంది:\n"
+"• స్టాండ్‌బై మోడ్: రన్‌టైమ్‌లు /var/lib/auralis/subsystems లో కంప్రెస్డ్ SquashFS లేయర్లుగా ఉంటాయి.\n"
+"• తక్షణ హైడ్రేషన్: యాప్ తెరవగానే లూప్‌బ్యాక్ ద్వారా 0.5 సెకన్లలోపు సబ్‌సిస్టమ్ మౌంట్ అవుతుంది.\n"
+"• ఆటోమేటిక్ రీపింగ్: యాప్ మూసిన తర్వాత బ్యాక్‌గ్రౌండ్ రీపర్ నిష్క్రియ లేయర్లను అన్‌మౌంట్ చేస్తుంది.\n"
+"\n"
+"మీరు Auralis Store లో ఎప్పుడైనా రన్‌టైమ్ ప్యాకేజీలను నిర్వహించి డౌన్‌లోడ్ చేసుకోవచ్చు."
+
+msgid "Ready to Install AuralisOS?"
+msgstr "AuralisOS ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉన్నారా?"
+
+msgid "Choose safe Windows NTFS loopback or full bare-metal installation"
+msgstr "సురక్షితమైన Windows NTFS లూప్‌బ్యాక్ లేదా పూర్తి బేర్-మెటల్ ఇన్‌స్టాలేషన్ ఎంచుకోండి"
+
+msgid ""
+"1. Windows Loopback Co-Existence (Safe & Recommended):\n"
+"   Installs inside a 24 GB sparse file at C:\\AuralisOS\\rootfs.img without repartitioning.\n"
+"   Your Windows drive remains completely untouched and safe.\n"
+"\n"
+"2. Native Bare-Metal Installation:\n"
+"   Formats the target drive with GPT, EFI System Partition, and ext4 rootfs for maximum speed."
+msgstr ""
+"1. Windows లూప్‌బ్యాక్ సహ-అస్తిత్వం (సురక్షితం & సిఫార్సు చేయబడింది):\n"
+"   పార్టిషన్ మార్చకుండా C:\\AuralisOS\\rootfs.img లోని 24 GB స్పార్స్ ఫైల్‌లో ఇన్‌స్టాల్ అవుతుంది.\n"
+"   మీ Windows డ్రైవ్ పూర్తిగా సురక్షితంగా ఉంటుంది.\n"
+"\n"
+"2. నేటివ్ బేర్-మెటల్ ఇన్‌స్టాలేషన్:\n"
+"   గరిష్ట వేగం కోసం లక్ష్య డ్రైవ్‌ను GPT, EFI సిస్టమ్ పార్టిషన్ మరియు ext4 rootfs తో ఫార్మాట్ చేస్తుంది."
+
+msgid "💿 Launch Installer"
+msgstr "💿 ఇన్‌స్టాలర్ తెరవండి"
+
+msgid "❖ Open Dashboard"
+msgstr "❖ డ్యాష్‌బోర్డ్ తెరవండి"
+
+msgid "📦 Open Store"
+msgstr "📦 స్టోర్ తెరవండి"
+
+msgid "Auralis Apprenticeship: Interactive Tour"
+msgstr "Auralis అప్రెంటిస్‌షిప్: ఇంటరాక్టివ్ టూర్"
+
+msgid "← Previous"
+msgstr "← మునుపటి"

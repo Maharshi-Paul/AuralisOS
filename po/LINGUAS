@@ -1,2 +1,11 @@
 # One language code per line (for example: or, hi). Each needs a <code>.po file.
 or
+hi
+hi_Latn
+or_Latn
+bn
+te
+ta
+ml
+ja
+ko

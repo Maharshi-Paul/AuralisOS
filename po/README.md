@@ -6,6 +6,22 @@ All apps share one translation domain, `auralis`. Right now only
 
 You need the `gettext` tools (`sudo apt install gettext` on Debian/Ubuntu/Mint).
 
+## Supported Languages
+
+| Code | Language |
+| :--- | :--- |
+| `en` | English (default) |
+| `or` | Odia (ଓଡ଼ିଆ) |
+| `hi` | Hindi (हिन्दी) |
+| `hi_Latn` | Hinglish (Hindi + English) |
+| `or_Latn` | Onglish (Odia + English) |
+| `bn` | Bangla (বাংলা) |
+| `te` | Telugu (తెలుగు) |
+| `ta` | Tamil (தமிழ்) |
+| `ml` | Malayalam (മലയാളം) |
+| `ja` | Japanese (日本語) |
+| `ko` | Korean (한국어) |
+
 ## Add a new language
 
 ```bash

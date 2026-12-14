@@ -1,0 +1,163 @@
+# Korean translations for AuralisOS package.
+# Copyright (C) 2026 THE AuralisOS'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the AuralisOS package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AuralisOS\n"
+"Report-Msgid-Bugs-To: https://github.com/Swatikantamishra8/AuralisOS/issues\n"
+"POT-Creation-Date: 2026-12-13 19:02+0530\n"
+"PO-Revision-Date: 2026-12-14 22:50+0530\n"
+"Last-Translator: AuralisOS Team\n"
+"Language-Team: Korean\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. TRANSLATORS: progress label, for example "Step 2 of 5"
+#, c-format
+msgid "Step %d of %d"
+msgstr "단계 %d / %d"
+
+msgid "Finish Tour ✓"
+msgstr "투어 완료 ✓"
+
+msgid "Next Step →"
+msgstr "다음 단계 →"
+
+msgid "Welcome to AuralisOS Apprenticeship"
+msgstr "AuralisOS 어프렌티스십에 오신 것을 환영합니다"
+
+msgid "Liquid Glass Edition • Extreme Efficiency"
+msgstr "Liquid Glass 에디션 • 극대화된 효율성"
+
+msgid ""
+"• Musl Libc & Alpine Linux Core: Built with zero systemd bloat for lightning-fast responsiveness.\n"
+"• Liquid Glass Compositor: Wayfire Wayland environment featuring signature Dual-Kawase blur.\n"
+"• ZRAM Compressed Memory: Enforces 150% RAM swap with aggressive compaction (vm.swappiness=180).\n"
+"• 4-World Subsystem Gateway: Run Windows (.exe), Android (.apk), and Linux (.deb/.rpm) natively."
+msgstr ""
+"• Musl Libc & Alpine Linux 코어: systemd 없이 번개처럼 빠른 응답 속도로 구축되었습니다.\n"
+"• Liquid Glass 컴포지터: 시그니처 Dual-Kawase 블러가 적용된 Wayfire Wayland 환경.\n"
+"• ZRAM 압축 메모리: 150% RAM 스왑과 강력한 압축(vm.swappiness=180)을 적용합니다.\n"
+"• 4-World 서브시스템 게이트웨이: Windows(.exe), Android(.apk), Linux(.deb/.rpm) 앱을 네이티브로 실행하세요."
+
+msgid "Mastering the Desktop: Keyboard Cheatsheet"
+msgstr "데스크톱 마스터하기: 키보드 단축키"
+
+msgid "Everything in AuralisOS is reachable in a single instant keypress"
+msgstr "AuralisOS의 모든 기능은 단 한 번의 키 입력으로 즉시 실행됩니다"
+
+msgid "Toggle Start Menu & Search Launcher"
+msgstr "시작 메뉴 및 검색 런처 열기/닫기"
+
+msgid "Open Real-Time System Dashboard & Telemetry"
+msgstr "실시간 시스템 대시보드 및 텔레메트리 열기"
+
+msgid "Open Auralis Task Manager & Process Monitor"
+msgstr "Auralis 작업 관리자 및 프로세스 모니터 열기"
+
+msgid "Launch Foot Terminal (Ultra-Low 2MB Footprint)"
+msgstr "Foot 터미널 실행 (초경량 2MB 메모리)"
+
+msgid "Switch Virtual Workspaces Instantly"
+msgstr "가상 작업 공간 즉시 전환"
+
+msgid "Toggle Dual-Kawase Liquid Glass Blur Effect"
+msgstr "Dual-Kawase Liquid Glass 블러 효과 켜기/끄기"
+
+msgid "Close Active Window"
+msgstr "활성 창 닫기"
+
+msgid "Multi-World Architecture: 4 Operating Systems in 1"
+msgstr "멀티 월드 아키텍처: 하나에 담긴 4개의 운영체제"
+
+msgid "Run foreign applications natively without running heavyweight virtual machines"
+msgstr "무거운 가상 머신 없이 다른 운영체제 앱을 네이티브로 실행하세요"
+
+msgid "Native Wayland Wine 9.x Driver"
+msgstr "네이티브 Wayland Wine 9.x 드라이버"
+
+msgid "Direct DirectX/Vulkan execution with zero X11 overhead."
+msgstr "X11 오버헤드 없이 DirectX/Vulkan을 직접 실행합니다."
+
+msgid "Waydroid LineageOS Subsystem"
+msgstr "Waydroid LineageOS 서브시스템"
+
+msgid "Multi-window Android apps rendered straight to Wayland."
+msgstr "멀티 윈도우 Android 앱을 Wayland에 직접 렌더링합니다."
+
+msgid "Distrobox + Podman Containers"
+msgstr "Distrobox + Podman 컨테이너"
+
+msgid "Run software packages from Ubuntu, Debian, Arch & Fedora."
+msgstr "Ubuntu, Debian, Arch, Fedora 소프트웨어 패키지를 실행하세요."
+
+msgid "Darling Translation Subsystem"
+msgstr "Darling 변환 서브시스템"
+
+msgid "Runs command-line Mach-O binaries and Apple frameworks."
+msgstr "명령줄 Mach-O 바이너리와 Apple 프레임워크를 실행합니다."
+
+msgid "Modular Hydration: 0 MB Idle RAM"
+msgstr "모듈러 하이드레이션: 유휴 시 0 MB RAM"
+
+msgid "Subsystems sleep in compressed layers and hydrate only when needed"
+msgstr "서브시스템은 압축 계층에서 대기하며 필요할 때만 활성화됩니다"
+
+msgid ""
+"Traditional Linux desktops keep dozens of daemons running, wasting 1-2 GB of RAM.\n"
+"\n"
+"AuralisOS uses Modular Hydration:\n"
+"• Standby Mode: Runtimes reside as compressed SquashFS layers in /var/lib/auralis/subsystems.\n"
+"• Instant Hydration: Launching an app mounts the subsystem in under 0.5s via loopback.\n"
+"• Automatic Reaping: The background reaper unmounts idle layers after applications close.\n"
+"\n"
+"You can manage and download runtime packages anytime inside the Auralis Store."
+msgstr ""
+"기존 Linux 데스크톱은 수십 개의 데몬을 상시 실행하여 1~2 GB의 RAM을 낭비합니다.\n"
+"\n"
+"AuralisOS는 모듈러 하이드레이션을 사용합니다:\n"
+"• 대기 모드: 런타임은 /var/lib/auralis/subsystems에 압축된 SquashFS 계층으로 보관됩니다.\n"
+"• 즉시 하이드레이션: 앱을 실행하면 루프백을 통해 0.5초 이내에 서브시스템이 마운트됩니다.\n"
+"• 자동 회수: 앱이 종료되면 백그라운드 리퍼가 유휴 계층을 마운트 해제합니다.\n"
+"\n"
+"Auralis Store에서 언제든지 런타임 패키지를 관리하고 다운로드할 수 있습니다."
+
+msgid "Ready to Install AuralisOS?"
+msgstr "AuralisOS를 설치할 준비가 되셨나요?"
+
+msgid "Choose safe Windows NTFS loopback or full bare-metal installation"
+msgstr "안전한 Windows NTFS 루프백 또는 전체 베어메탈 설치를 선택하세요"
+
+msgid ""
+"1. Windows Loopback Co-Existence (Safe & Recommended):\n"
+"   Installs inside a 24 GB sparse file at C:\\AuralisOS\\rootfs.img without repartitioning.\n"
+"   Your Windows drive remains completely untouched and safe.\n"
+"\n"
+"2. Native Bare-Metal Installation:\n"
+"   Formats the target drive with GPT, EFI System Partition, and ext4 rootfs for maximum speed."
+msgstr ""
+"1. Windows 루프백 공존 설치 (안전 및 권장):\n"
+"   파티션 변경 없이 C:\\AuralisOS\\rootfs.img의 24 GB 스파스 파일 내부에 설치됩니다.\n"
+"   Windows 드라이브는 전혀 손대지 않고 안전하게 유지됩니다.\n"
+"\n"
+"2. 네이티브 베어메탈 설치:\n"
+"   최대 속도를 위해 대상 드라이브를 GPT, EFI 시스템 파티션 및 ext4 rootfs로 포맷합니다."
+
+msgid "💿 Launch Installer"
+msgstr "💿 설치 관리자 실행"
+
+msgid "❖ Open Dashboard"
+msgstr "❖ 대시보드 열기"
+
+msgid "📦 Open Store"
+msgstr "📦 스토어 열기"
+
+msgid "Auralis Apprenticeship: Interactive Tour"
+msgstr "Auralis 어프렌티스십: 인터랙티브 투어"
+
+msgid "← Previous"
+msgstr "← 이전"

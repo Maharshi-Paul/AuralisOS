@@ -1,0 +1,163 @@
+# Hinglish (Hindi + English) translations for AuralisOS package.
+# Copyright (C) 2026 THE AuralisOS'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the AuralisOS package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AuralisOS\n"
+"Report-Msgid-Bugs-To: https://github.com/Swatikantamishra8/AuralisOS/issues\n"
+"POT-Creation-Date: 2026-12-13 19:02+0530\n"
+"PO-Revision-Date: 2026-12-14 22:50+0530\n"
+"Last-Translator: AuralisOS Team\n"
+"Language-Team: Hinglish\n"
+"Language: hi_Latn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. TRANSLATORS: progress label, for example "Step 2 of 5"
+#, c-format
+msgid "Step %d of %d"
+msgstr "Step %d / %d"
+
+msgid "Finish Tour ✓"
+msgstr "Tour Khatam Karein ✓"
+
+msgid "Next Step →"
+msgstr "Agla Step →"
+
+msgid "Welcome to AuralisOS Apprenticeship"
+msgstr "AuralisOS Apprenticeship mein aapka swagat hai"
+
+msgid "Liquid Glass Edition • Extreme Efficiency"
+msgstr "Liquid Glass Edition • Zabardast Efficiency"
+
+msgid ""
+"• Musl Libc & Alpine Linux Core: Built with zero systemd bloat for lightning-fast responsiveness.\n"
+"• Liquid Glass Compositor: Wayfire Wayland environment featuring signature Dual-Kawase blur.\n"
+"• ZRAM Compressed Memory: Enforces 150% RAM swap with aggressive compaction (vm.swappiness=180).\n"
+"• 4-World Subsystem Gateway: Run Windows (.exe), Android (.apk), and Linux (.deb/.rpm) natively."
+msgstr ""
+"• Musl Libc & Alpine Linux Core: Bina systemd bloat ke super-fast response ke liye bana hai.\n"
+"• Liquid Glass Compositor: Wayfire Wayland environment signature Dual-Kawase blur ke saath.\n"
+"• ZRAM Compressed Memory: 150% RAM swap aur fast compaction (vm.swappiness=180).\n"
+"• 4-World Subsystem Gateway: Windows (.exe), Android (.apk) aur Linux (.deb/.rpm) apps seedhe chalayein."
+
+msgid "Mastering the Desktop: Keyboard Cheatsheet"
+msgstr "Desktop Master Karein: Keyboard Cheatsheet"
+
+msgid "Everything in AuralisOS is reachable in a single instant keypress"
+msgstr "AuralisOS mein sab kuch bas ek keypress se turant mil jaata hai"
+
+msgid "Toggle Start Menu & Search Launcher"
+msgstr "Start Menu aur Search Launcher kholein ya band karein"
+
+msgid "Open Real-Time System Dashboard & Telemetry"
+msgstr "Real-Time System Dashboard aur Telemetry kholein"
+
+msgid "Open Auralis Task Manager & Process Monitor"
+msgstr "Auralis Task Manager aur Process Monitor kholein"
+
+msgid "Launch Foot Terminal (Ultra-Low 2MB Footprint)"
+msgstr "Foot Terminal kholein (sirf 2MB memory)"
+
+msgid "Switch Virtual Workspaces Instantly"
+msgstr "Virtual Workspaces turant switch karein"
+
+msgid "Toggle Dual-Kawase Liquid Glass Blur Effect"
+msgstr "Dual-Kawase Liquid Glass Blur Effect on/off karein"
+
+msgid "Close Active Window"
+msgstr "Active Window band karein"
+
+msgid "Multi-World Architecture: 4 Operating Systems in 1"
+msgstr "Multi-World Architecture: Ek mein 4 Operating Systems"
+
+msgid "Run foreign applications natively without running heavyweight virtual machines"
+msgstr "Bhaari virtual machines ke bina doosre OS ke apps natively chalayein"
+
+msgid "Native Wayland Wine 9.x Driver"
+msgstr "Native Wayland Wine 9.x Driver"
+
+msgid "Direct DirectX/Vulkan execution with zero X11 overhead."
+msgstr "Bina X11 overhead ke seedha DirectX/Vulkan execution."
+
+msgid "Waydroid LineageOS Subsystem"
+msgstr "Waydroid LineageOS Subsystem"
+
+msgid "Multi-window Android apps rendered straight to Wayland."
+msgstr "Multi-window Android apps seedhe Wayland par chalte hain."
+
+msgid "Distrobox + Podman Containers"
+msgstr "Distrobox + Podman Containers"
+
+msgid "Run software packages from Ubuntu, Debian, Arch & Fedora."
+msgstr "Ubuntu, Debian, Arch aur Fedora ke software packages chalayein."
+
+msgid "Darling Translation Subsystem"
+msgstr "Darling Translation Subsystem"
+
+msgid "Runs command-line Mach-O binaries and Apple frameworks."
+msgstr "Command-line Mach-O binaries aur Apple frameworks chalata hai."
+
+msgid "Modular Hydration: 0 MB Idle RAM"
+msgstr "Modular Hydration: Idle mein 0 MB RAM"
+
+msgid "Subsystems sleep in compressed layers and hydrate only when needed"
+msgstr "Subsystems compressed layers mein sote hain aur sirf zaroorat par start hote hain"
+
+msgid ""
+"Traditional Linux desktops keep dozens of daemons running, wasting 1-2 GB of RAM.\n"
+"\n"
+"AuralisOS uses Modular Hydration:\n"
+"• Standby Mode: Runtimes reside as compressed SquashFS layers in /var/lib/auralis/subsystems.\n"
+"• Instant Hydration: Launching an app mounts the subsystem in under 0.5s via loopback.\n"
+"• Automatic Reaping: The background reaper unmounts idle layers after applications close.\n"
+"\n"
+"You can manage and download runtime packages anytime inside the Auralis Store."
+msgstr ""
+"Normal Linux desktops bahut saare daemons chalate rehte hain, jisse 1-2 GB RAM waste hoti hai.\n"
+"\n"
+"AuralisOS Modular Hydration use karta hai:\n"
+"• Standby Mode: Runtimes /var/lib/auralis/subsystems mein compressed SquashFS layers ke roop mein rehte hain.\n"
+"• Instant Hydration: App launch karte hi 0.5s se kam mein subsystem loopback se mount ho jaata hai.\n"
+"• Automatic Reaping: Apps band hone ke baad background reaper idle layers ko unmount kar deta hai.\n"
+"\n"
+"Aap Auralis Store mein kabhi bhi runtime packages manage aur download kar sakte hain."
+
+msgid "Ready to Install AuralisOS?"
+msgstr "AuralisOS Install karne ke liye ready hain?"
+
+msgid "Choose safe Windows NTFS loopback or full bare-metal installation"
+msgstr "Safe Windows NTFS loopback ya full bare-metal installation chunein"
+
+msgid ""
+"1. Windows Loopback Co-Existence (Safe & Recommended):\n"
+"   Installs inside a 24 GB sparse file at C:\\AuralisOS\\rootfs.img without repartitioning.\n"
+"   Your Windows drive remains completely untouched and safe.\n"
+"\n"
+"2. Native Bare-Metal Installation:\n"
+"   Formats the target drive with GPT, EFI System Partition, and ext4 rootfs for maximum speed."
+msgstr ""
+"1. Windows Loopback Co-Existence (Safe aur Recommended):\n"
+"   Bina partition chhede C:\\AuralisOS\\rootfs.img mein ek 24 GB sparse file ke andar install hota hai.\n"
+"   Aapki Windows drive bilkul safe aur untouched rehti hai.\n"
+"\n"
+"2. Native Bare-Metal Installation:\n"
+"   Maximum speed ke liye target drive ko GPT, EFI System Partition aur ext4 rootfs ke saath format karta hai."
+
+msgid "💿 Launch Installer"
+msgstr "💿 Installer Kholo"
+
+msgid "❖ Open Dashboard"
+msgstr "❖ Dashboard Kholo"
+
+msgid "📦 Open Store"
+msgstr "📦 Store Kholo"
+
+msgid "Auralis Apprenticeship: Interactive Tour"
+msgstr "Auralis Apprenticeship: Interactive Tour"
+
+msgid "← Previous"
+msgstr "← Pichla"

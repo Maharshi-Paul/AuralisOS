@@ -1,0 +1,163 @@
+# Tamil translations for AuralisOS package.
+# Copyright (C) 2026 THE AuralisOS'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the AuralisOS package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AuralisOS\n"
+"Report-Msgid-Bugs-To: https://github.com/Swatikantamishra8/AuralisOS/issues\n"
+"POT-Creation-Date: 2026-12-13 19:02+0530\n"
+"PO-Revision-Date: 2026-12-14 22:50+0530\n"
+"Last-Translator: AuralisOS Team\n"
+"Language-Team: Tamil\n"
+"Language: ta\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. TRANSLATORS: progress label, for example "Step 2 of 5"
+#, c-format
+msgid "Step %d of %d"
+msgstr "படி %d / %d"
+
+msgid "Finish Tour ✓"
+msgstr "சுற்றுலாவை முடி ✓"
+
+msgid "Next Step →"
+msgstr "அடுத்த படி →"
+
+msgid "Welcome to AuralisOS Apprenticeship"
+msgstr "AuralisOS பயிற்சிக்கு நல்வரவு"
+
+msgid "Liquid Glass Edition • Extreme Efficiency"
+msgstr "Liquid Glass பதிப்பு • மிகுந்த செயல்திறன்"
+
+msgid ""
+"• Musl Libc & Alpine Linux Core: Built with zero systemd bloat for lightning-fast responsiveness.\n"
+"• Liquid Glass Compositor: Wayfire Wayland environment featuring signature Dual-Kawase blur.\n"
+"• ZRAM Compressed Memory: Enforces 150% RAM swap with aggressive compaction (vm.swappiness=180).\n"
+"• 4-World Subsystem Gateway: Run Windows (.exe), Android (.apk), and Linux (.deb/.rpm) natively."
+msgstr ""
+"• Musl Libc & Alpine Linux கோர்: systemd சுமையின்றி மின்னல் வேக செயல்பாட்டிற்காக உருவாக்கப்பட்டது.\n"
+"• Liquid Glass கம்போசிட்டர்: தனித்துவ Dual-Kawase மங்கலுடன் கூடிய Wayfire Wayland சூழல்.\n"
+"• ZRAM சுருக்கப்பட்ட நினைவகம்: 150% RAM swap மற்றும் தீவிர சுருக்கம் (vm.swappiness=180).\n"
+"• 4-World துணை அமைப்பு வாயில்: Windows (.exe), Android (.apk) மற்றும் Linux (.deb/.rpm) செயலிகளை நேரடியாக இயக்கவும்."
+
+msgid "Mastering the Desktop: Keyboard Cheatsheet"
+msgstr "டெஸ்க்டாப் தேர்ச்சி: விசைப்பலகை குறுக்குவழிகள்"
+
+msgid "Everything in AuralisOS is reachable in a single instant keypress"
+msgstr "AuralisOS-இல் அனைத்தும் ஒரே விசை அழுத்தத்தில் உடனடியாகக் கிடைக்கும்"
+
+msgid "Toggle Start Menu & Search Launcher"
+msgstr "ஸ்டார்ட் மெனு மற்றும் தேடல் துவக்கியைத் திற/மூடு"
+
+msgid "Open Real-Time System Dashboard & Telemetry"
+msgstr "நிகழ்நேர கணினி டாஷ்போர்டு மற்றும் டெலிமெட்ரியைத் திற"
+
+msgid "Open Auralis Task Manager & Process Monitor"
+msgstr "Auralis பணி மேலாளர் மற்றும் செயல் கண்காணிப்பியைத் திற"
+
+msgid "Launch Foot Terminal (Ultra-Low 2MB Footprint)"
+msgstr "Foot முனையத்தைத் திற (வெறும் 2MB நினைவகம்)"
+
+msgid "Switch Virtual Workspaces Instantly"
+msgstr "மெய்நிகர் பணித்தளங்களை உடனடியாக மாற்றவும்"
+
+msgid "Toggle Dual-Kawase Liquid Glass Blur Effect"
+msgstr "Dual-Kawase Liquid Glass மங்கல் விளைவை இயக்கு/நிறுத்து"
+
+msgid "Close Active Window"
+msgstr "தற்போதைய சாளரத்தை மூடு"
+
+msgid "Multi-World Architecture: 4 Operating Systems in 1"
+msgstr "பல்-உலகக் கட்டமைப்பு: ஒன்றில் 4 இயக்க முறைமைகள்"
+
+msgid "Run foreign applications natively without running heavyweight virtual machines"
+msgstr "கனமான மெய்நிகர் இயந்திரங்கள் இல்லாமல் பிற இயக்க முறைமை செயலிகளை நேரடியாக இயக்கவும்"
+
+msgid "Native Wayland Wine 9.x Driver"
+msgstr "நேரடி Wayland Wine 9.x இயக்கி"
+
+msgid "Direct DirectX/Vulkan execution with zero X11 overhead."
+msgstr "X11 சுமையின்றி நேரடி DirectX/Vulkan இயக்கம்."
+
+msgid "Waydroid LineageOS Subsystem"
+msgstr "Waydroid LineageOS துணை அமைப்பு"
+
+msgid "Multi-window Android apps rendered straight to Wayland."
+msgstr "பல்-சாளர Android செயலிகள் நேரடியாக Wayland-இல் இயங்கும்."
+
+msgid "Distrobox + Podman Containers"
+msgstr "Distrobox + Podman கொள்கலன்கள்"
+
+msgid "Run software packages from Ubuntu, Debian, Arch & Fedora."
+msgstr "Ubuntu, Debian, Arch மற்றும் Fedora மென்பொருள் தொகுப்புகளை இயக்கவும்."
+
+msgid "Darling Translation Subsystem"
+msgstr "Darling மொழிபெயர்ப்பு துணை அமைப்பு"
+
+msgid "Runs command-line Mach-O binaries and Apple frameworks."
+msgstr "கட்டளை-வரி Mach-O நிரல்கள் மற்றும் Apple கட்டமைப்புகளை இயக்கும்."
+
+msgid "Modular Hydration: 0 MB Idle RAM"
+msgstr "மாடுலர் ஹைட்ரேஷன்: செயலற்ற நிலையில் 0 MB RAM"
+
+msgid "Subsystems sleep in compressed layers and hydrate only when needed"
+msgstr "துணை அமைப்புகள் சுருக்கப்பட்ட அடுக்குகளில் தூங்கி தேவைப்படும்போது மட்டுமே இயங்கும்"
+
+msgid ""
+"Traditional Linux desktops keep dozens of daemons running, wasting 1-2 GB of RAM.\n"
+"\n"
+"AuralisOS uses Modular Hydration:\n"
+"• Standby Mode: Runtimes reside as compressed SquashFS layers in /var/lib/auralis/subsystems.\n"
+"• Instant Hydration: Launching an app mounts the subsystem in under 0.5s via loopback.\n"
+"• Automatic Reaping: The background reaper unmounts idle layers after applications close.\n"
+"\n"
+"You can manage and download runtime packages anytime inside the Auralis Store."
+msgstr ""
+"வழக்கமான Linux டெஸ்க்டாப்புகள் பல டீமான்களை இயக்கி 1-2 GB RAM-ஐ வீணாக்குகின்றன.\n"
+"\n"
+"AuralisOS மாடுலர் ஹைட்ரேஷனைப் பயன்படுத்துகிறது:\n"
+"• காத்திருப்பு நிலை: இயக்க நேரங்கள் /var/lib/auralis/subsystems-இல் சுருக்கப்பட்ட SquashFS அடுக்குகளாக இருக்கும்.\n"
+"• உடனடி இயக்கம்: செயலியைத் திறக்கும்போது 0.5 வினாடிகளுக்குள் லூப்பேக் மூலம் மவுண்ட் ஆகும்.\n"
+"• தானியங்கி சுத்தம்: செயலிகள் மூடப்பட்டதும் பின்னணி ரீப்பர் செயலற்ற அடுக்குகளை அன்மவுண்ட் செய்யும்.\n"
+"\n"
+"Auralis Store-இல் எப்போது வேண்டுமானாலும் இயக்க நேரத் தொகுப்புகளை நிர்வகிக்கலாம்."
+
+msgid "Ready to Install AuralisOS?"
+msgstr "AuralisOS நிறுவத் தயாரா?"
+
+msgid "Choose safe Windows NTFS loopback or full bare-metal installation"
+msgstr "பாதுகாப்பான Windows NTFS லூப்பேக் அல்லது முழு வட்டு நிறுவலைத் தேர்ந்தெடுக்கவும்"
+
+msgid ""
+"1. Windows Loopback Co-Existence (Safe & Recommended):\n"
+"   Installs inside a 24 GB sparse file at C:\\AuralisOS\\rootfs.img without repartitioning.\n"
+"   Your Windows drive remains completely untouched and safe.\n"
+"\n"
+"2. Native Bare-Metal Installation:\n"
+"   Formats the target drive with GPT, EFI System Partition, and ext4 rootfs for maximum speed."
+msgstr ""
+"1. Windows லூப்பேக் இணை-நிறுவல் (பாதுகாப்பானது & பரிந்துரைக்கப்பட்டது):\n"
+"   பிரிவுகளை மாற்றாமல் C:\\AuralisOS\\rootfs.img இல் 24 GB கோப்பிற்குள் நிறுவப்படும்.\n"
+"   உங்கள் Windows இயக்கி முற்றிலும் பாதுகாப்பாக இருக்கும்.\n"
+"\n"
+"2. நேரடி வட்டு நிறுவல்:\n"
+"   அதிகபட்ச வேகத்திற்காக இலக்கு வட்டை GPT, EFI மற்றும் ext4 rootfs உடன் வடிவமைக்கும்."
+
+msgid "💿 Launch Installer"
+msgstr "💿 நிறுவியைத் திற"
+
+msgid "❖ Open Dashboard"
+msgstr "❖ டாஷ்போர்டைத் திற"
+
+msgid "📦 Open Store"
+msgstr "📦 ஸ்டோரைத் திற"
+
+msgid "Auralis Apprenticeship: Interactive Tour"
+msgstr "Auralis பயிற்சி: ஊடாடும் சுற்றுலா"
+
+msgid "← Previous"
+msgstr "← முந்தைய"
