@@ -102,6 +102,16 @@ static void launch_command(const char *cmd) {
     }
 }
 
+static void launch_shell_command(const char *cmd) {
+    if (!cmd || strlen(cmd) == 0) return;
+    const gchar *argv[] = {"/bin/sh", "-c", cmd, NULL};
+    GError *error = NULL;
+    if (!g_spawn_async(NULL, (gchar **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error)) {
+        g_warning("AURALIS-SHELL: Failed to launch shell '%s': %s", cmd, error ? error->message : "unknown error");
+        g_clear_error(&error);
+    }
+}
+
 /* ------------------------------------------------------------------------------
  * Desktop Entry Parser
  * Scans directories for .desktop files and loads application metadata
@@ -364,27 +374,53 @@ static void on_launch_taskmgr(GtkButton *btn, gpointer user_data) {
     if (control_popover) gtk_popover_popdown(GTK_POPOVER(control_popover));
 }
 
-static void on_volume_changed(GtkRange *range, gpointer user_data) {
+static guint volume_debounce_id = 0;
+static int pending_volume = 50;
+
+static gboolean apply_volume_debounced(gpointer user_data) {
     (void)user_data;
-    int vol = (int)gtk_range_get_value(range);
+    volume_debounce_id = 0;
     char cmd[256];
     snprintf(cmd, sizeof(cmd),
              "wpctl set-volume @DEFAULT_AUDIO_SINK@ %d%% 2>/dev/null || "
              "amixer -q sset Master %d%% 2>/dev/null || "
              "pactl set-sink-volume @DEFAULT_SINK@ %d%% 2>/dev/null",
-             vol, vol, vol);
-    launch_command(cmd);
+             pending_volume, pending_volume, pending_volume);
+    launch_shell_command(cmd);
+    return G_SOURCE_REMOVE;
+}
+
+static void on_volume_changed(GtkRange *range, gpointer user_data) {
+    (void)user_data;
+    pending_volume = (int)gtk_range_get_value(range);
+    if (volume_debounce_id != 0) {
+        g_source_remove(volume_debounce_id);
+    }
+    volume_debounce_id = g_timeout_add(100, apply_volume_debounced, NULL);
+}
+
+static guint brightness_debounce_id = 0;
+static int pending_brightness = 80;
+
+static gboolean apply_brightness_debounced(gpointer user_data) {
+    (void)user_data;
+    brightness_debounce_id = 0;
+    char cmd[512];
+    snprintf(cmd, sizeof(cmd),
+             "brightnessctl set %d%% 2>/dev/null || "
+             "for b in /sys/class/backlight/*; do [ -d \"$b\" ] && max=$(cat \"$b/max_brightness\") && echo $((max * %d / 100)) > \"$b/brightness\"; done 2>/dev/null",
+             pending_brightness, pending_brightness);
+    launch_shell_command(cmd);
+    return G_SOURCE_REMOVE;
 }
 
 static void on_brightness_changed(GtkRange *range, gpointer user_data) {
     (void)user_data;
-    int bri = (int)gtk_range_get_value(range);
-    char cmd[512];
-    snprintf(cmd, sizeof(cmd),
-             "brightnessctl set %d%% 2>/dev/null || "
-             "sh -c 'for b in /sys/class/backlight/*; do [ -d \"$b\" ] && max=$(cat \"$b/max_brightness\") && echo $((max * %d / 100)) > \"$b/brightness\"; done' 2>/dev/null",
-             bri, bri);
-    launch_command(cmd);
+    pending_brightness = (int)gtk_range_get_value(range);
+    if (brightness_debounce_id != 0) {
+        g_source_remove(brightness_debounce_id);
+    }
+    brightness_debounce_id = g_timeout_add(100, apply_brightness_debounced, NULL);
 }
 
 static void on_launch_wifi(GtkButton *btn, gpointer user_data) {
