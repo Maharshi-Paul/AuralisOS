@@ -53,10 +53,10 @@ case "$CHOSEN" in
         ;;
     list)
         echo "Available Wallpapers:"
-        echo "  - oralys-glass : Oralys OS Frosted Liquid Glass (Default)"
-        echo "  - oralys-neon  : Oralys OS Neon Cyber Pulse"
-        echo "  - oralys-led   : Oralys OS LED Prism Matrix"
-        echo "  - oralys-clean : Oralys OS Clean Zen Mist"
+        echo "  - oralys-glass : Auralis-OS Frosted Liquid Glass (Default)"
+        echo "  - oralys-neon  : Auralis-OS Neon Cyber Pulse"
+        echo "  - oralys-led   : Auralis-OS LED Prism Matrix"
+        echo "  - oralys-clean : Auralis-OS Clean Zen Mist"
         echo "  - dark         : Midnight Glass / Deep Onyx"
         echo "  - aurora       : Aurora Borealis Liquid Glass"
         echo "  - cyber        : Cyber Obsidian & Neon Grid"
