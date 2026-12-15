@@ -9,6 +9,21 @@
 
 set -e
 
+# Only known subsystem names may reach the root-owned paths and rm -rf below
+case "${1:-}" in
+    enable|disable|remove|purge)
+        case "${2:-}" in
+            wine|waydroid|distrobox|darling) ;;
+            *)
+                echo "Error: unknown subsystem '${2:-}'" >&2
+                echo "Usage: auralis-hydrate {enable|disable|remove|status|list} [subsystem]"
+                echo "Subsystems: wine, waydroid, distrobox, darling"
+                exit 1
+                ;;
+        esac
+        ;;
+esac
+
 # Privileged commands require root elevation via doas or sudo
 if [ "$(id -u)" -ne 0 ] && [ "$1" = "enable" -o "$1" = "disable" -o "$1" = "purge" ]; then
     if command -v doas >/dev/null 2>&1; then
