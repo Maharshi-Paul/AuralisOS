@@ -20,7 +20,7 @@
 [![KWoC 2026](https://img.shields.io/badge/KWoC-2026-1d76db.svg)](#kwoc-2026)
 [![Discord](https://img.shields.io/badge/Discord-Join%20chat-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/FN86undGS3)
 
-**[Architecture](#architectural-highlights)** · **[Phase 5](#phase-5-bare-metal-hardware-auto-tuner--windows-co-existence)** · **[Quick Start](#build-pipeline--quick-start)** · **[Contributing](#contributing)** · **[KWoC 2026](#kwoc-2026)** · **[Discord](https://discord.gg/FN86undGS3)**
+**[Architecture](#architectural-highlights)** · **[Phase 5](#phase-5-bare-metal-hardware-auto-tuner--windows-co-existence)** ·**[Screenshots](#screenshots)** · **[Quick Start](#build-pipeline--quick-start)** · **[Contributing](#contributing)** · **[KWoC 2026](#kwoc-2026)** · **[Discord](https://discord.gg/FN86undGS3)**
 
 </div>
 
@@ -223,6 +223,29 @@ Located in `installer/windows/`:
   - Deletes `C:\AuralisOS` and `rootfs.img`, restoring Windows boot defaults with zero residual files.
 
 ---
+## Screenshots
+
+Explore the AuralisOS desktop environment, system dashboard, terminal, and first-boot experience.
+
+### Desktop Environment
+
+<p align="center">   <img src="docs/images/screenshots/home.png" alt="AuralisOS desktop environment" width="100%"> </p>
+
+### System Dashboard
+
+<p align="center">   <img src="docs/images/screenshots/dashboard.png" alt="AuralisOS system monitoring dashboard" width="100%"> </p>
+
+### Terminal
+
+<p align="center">
+<img src="docs/images/screenshots/terminal.png" alt="AuralisOS terminal" width="100%">
+</p>
+
+### Welcome Tour
+
+<p align="center">   <img src="docs/images/screenshots/tour.png" alt="AuralisOS welcome and onboarding tour" width="100%"> </p>
+
+
 
 ## Build Pipeline & Quick Start
 
