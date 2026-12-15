@@ -117,6 +117,7 @@ wayfire
 wayfire-plugins-extra
 seatd
 libseat
+dbus
 gtk4.0
 gtk4-layer-shell
 mesa-dri-gallium

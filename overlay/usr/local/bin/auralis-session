@@ -125,7 +125,12 @@ elif [ -f "$HOME/.config/wayfire.ini" ]; then
 fi
 
 log "Launching Wayfire with configuration: $CONFIG_FILE"
-wayfire -c "$CONFIG_FILE" || {
+WF_CMD="wayfire -c \"$CONFIG_FILE\""
+if command -v dbus-run-session >/dev/null 2>&1; then
+    WF_CMD="dbus-run-session -- wayfire -c \"$CONFIG_FILE\""
+fi
+
+eval "$WF_CMD" || {
     log "Wayfire exited. Retrying with software rendering fallback..."
     export WLR_RENDERER_ALLOW_SOFTWARE=1
     export WLR_NO_HARDWARE_CURSORS=1
@@ -133,7 +138,7 @@ wayfire -c "$CONFIG_FILE" || {
     export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
     export GALLIUM_DRIVER=llvmpipe
     export GSK_RENDERER=cairo
-    wayfire -c "$CONFIG_FILE" || {
+    eval "$WF_CMD" || {
         log "Wayfire failed to start. Falling back to console shell on tty1..."
         exec /bin/sh
     }
