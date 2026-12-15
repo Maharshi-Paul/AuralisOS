@@ -216,8 +216,8 @@ cd "$WORKSPACE_ROOT"
     --tag "5.0.0" \
     --outdir "$OUT_DIR" \
     --workdir "$WORKDIR" \
-    --repository "https://dl-cdn.alpinelinux.org/alpine/${ALPINE_BRANCH}/main" \
-    --repository "https://dl-cdn.alpinelinux.org/alpine/${ALPINE_BRANCH}/community" \
+    --repository "https://dl-cdn.alpinelinux.org/alpine/edge/main" \
+    --repository "https://dl-cdn.alpinelinux.org/alpine/edge/community" \
     --repository "https://dl-cdn.alpinelinux.org/alpine/edge/testing" \
     --profile "$PROFILE" \
     --arch "x86_64"
