@@ -7,5 +7,5 @@ Comment=Real-time hardware gauges, memory footprint, and multi-world subsystem s
 Exec=/usr/local/bin/auralis-dashboard
 Icon=auralis-dashboard
 Terminal=false
-Categories=System;Monitor;Settings;
+Categories=System;Monitor;
 StartupNotify=true

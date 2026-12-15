@@ -7,5 +7,5 @@ Comment=Guided tour of AuralisOS features, shortcuts, multi-world runtimes, and 
 Exec=/usr/local/bin/auralis-welcome
 Icon=auralis-welcome
 Terminal=false
-Categories=System;Documentation;Help;
+Categories=System;Documentation;
 StartupNotify=true

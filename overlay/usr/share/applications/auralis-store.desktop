@@ -7,5 +7,5 @@ Comment=Modular on-demand subsystem manager and curated cross-platform applicati
 Exec=/usr/local/bin/auralis-store
 Icon=auralis-store
 Terminal=false
-Categories=System;PackageManager;Settings;
+Categories=Settings;PackageManager;
 StartupNotify=true

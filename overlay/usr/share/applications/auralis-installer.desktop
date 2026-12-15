@@ -4,6 +4,6 @@ Name=Install AuralisOS
 Comment=AuralisOS Graphical System Installer
 Exec=/usr/local/bin/auralis-installer
 Icon=auralis-installer
-Categories=System;Settings;
+Categories=System;
 Terminal=false
 StartupNotify=true
