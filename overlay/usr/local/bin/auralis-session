@@ -108,6 +108,7 @@ if [ "$IS_SOFTWARE_FALLBACK" -eq 1 ]; then
     export LIBGL_ALWAYS_SOFTWARE=1
     export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
     export GALLIUM_DRIVER=llvmpipe
+    export GSK_RENDERER=cairo
     log "Software rendering parameters exported successfully."
 else
     log "Hardware 3D DRM acceleration active. Standard rendering enabled."
@@ -131,6 +132,7 @@ wayfire -c "$CONFIG_FILE" || {
     export LIBGL_ALWAYS_SOFTWARE=1
     export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
     export GALLIUM_DRIVER=llvmpipe
+    export GSK_RENDERER=cairo
     wayfire -c "$CONFIG_FILE" || {
         log "Wayfire failed to start. Falling back to console shell on tty1..."
         exec /bin/sh
