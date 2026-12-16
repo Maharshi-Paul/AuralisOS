@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # ==============================================================================
 # AuralisOS mkimage Profile Script: mkimg.auralis.sh
 # Phase 1 to 5: Custom Ultra-Low-Memory Linux Distribution (<95MB Idle RAM)
