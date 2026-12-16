@@ -97,7 +97,8 @@ window.tour-window {
 }
 
 .btn-nav-prev {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-image: none;
+    background-color: #101520;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
     color: #cbd5e1;
@@ -115,19 +116,19 @@ window.tour-window {
     background: linear-gradient(135deg, #f59e0b, #d97706);
     border: 1px solid #fbbf24;
     border-radius: 10px;
-    color: #ffffff;
+    color: #0a0e17;
     font-size: 12px;
     font-weight: 700;
     padding: 8px 18px;
 }
 
 .btn-nav-next:hover {
-    background: linear-gradient(135deg, #d97706, #b45309);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
 }
 
 /* Tour Launch Buttons */
 .btn-tour-launch-inst {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
+    background: linear-gradient(135deg, #0369a1, #2563eb);
     border: 1px solid #38bdf8;
     border-radius: 10px;
     color: #ffffff;
@@ -137,11 +138,12 @@ window.tour-window {
 }
 
 .btn-tour-launch-inst:hover {
-    background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    background: linear-gradient(135deg, #075985, #1d4ed8);
 }
 
 .btn-tour-launch {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-image: none;
+    background-color: #101520;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
     color: #cbd5e1;
@@ -155,3 +157,19 @@ window.tour-window {
     border-color: #00e5ff;
     color: #ffffff;
 }
+
+.btn-nav-prev:disabled {
+    background-image: none;
+    background-color: #101520;
+    color: #8898aa;
+}
+
+/* GTK4 themes can colour the inner label directly, so set it on the label too */
+.btn-nav-next label,
+.btn-nav-next:backdrop label { color: #0a0e17; }
+.btn-nav-prev label,
+.btn-tour-launch label { color: #cdd6e0; }
+.btn-nav-prev:disabled label { color: #8898aa; }
+.btn-tour-launch-inst label,
+.btn-nav-prev:hover label,
+.btn-tour-launch:hover label { color: #ffffff; }
