@@ -24,6 +24,8 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell/gtk4-layer-shell.h>
 
+#include "auralis-sysinfo.h"
+
 /* Embedded Liquid Glass fallback CSS */
 static const char *FALLBACK_CSS =
     "* { font-family: 'Noto Sans', sans-serif; font-size: 13px; }"
@@ -266,37 +268,29 @@ static gboolean update_clock(gpointer user_data) {
 static gboolean update_system_tray(gpointer user_data) {
     (void)user_data;
 
-    /* 1. RAM Usage from /proc/meminfo */
-    FILE *fp = fopen("/proc/meminfo", "r");
-    if (fp) {
-        long mem_total = 0, mem_avail = 0;
-        char line[256];
-        while (fgets(line, sizeof(line), fp)) {
-            if (sscanf(line, "MemTotal: %ld kB", &mem_total) == 1) continue;
-            if (sscanf(line, "MemAvailable: %ld kB", &mem_avail) == 1) continue;
-        }
-        fclose(fp);
+    /* 1. RAM Usage from shared system information module */
+    AuralisMemInfo mem_info;
 
-        if (mem_total > 0) {
-            long mem_used = mem_total - mem_avail;
-            long used_mb = mem_used / 1024;
-            int pct = (int)((mem_used * 100) / mem_total);
+    if (auralis_mem_read(&mem_info) == 0) {
+        unsigned long long used_mb = mem_info.used_kb / 1024;
+        int pct = (int)mem_info.usage_percent;
 
-            char ram_buf[64];
-            snprintf(ram_buf, sizeof(ram_buf), "RAM: %ld MB (%d%%)", used_mb, pct);
-            gtk_label_set_text(GTK_LABEL(lbl_ram), ram_buf);
+        char ram_buf[64];
+        snprintf(ram_buf, sizeof(ram_buf),
+                 "RAM: %llu MB (%d%%)", used_mb, pct);
 
-            /* Dynamic Alert Styling — GTK4.14+ uses gtk_widget_add_css_class */
-            if (pct >= 90) {
-                gtk_widget_remove_css_class(lbl_ram, "ram-warning");
-                gtk_widget_add_css_class(lbl_ram, "ram-critical");
-            } else if (pct >= 75) {
-                gtk_widget_remove_css_class(lbl_ram, "ram-critical");
-                gtk_widget_add_css_class(lbl_ram, "ram-warning");
-            } else {
-                gtk_widget_remove_css_class(lbl_ram, "ram-warning");
-                gtk_widget_remove_css_class(lbl_ram, "ram-critical");
-            }
+        gtk_label_set_text(GTK_LABEL(lbl_ram), ram_buf);
+
+        /* Dynamic Alert Styling */
+        if (pct >= 90) {
+            gtk_widget_remove_css_class(lbl_ram, "ram-warning");
+            gtk_widget_add_css_class(lbl_ram, "ram-critical");
+        } else if (pct >= 75) {
+            gtk_widget_remove_css_class(lbl_ram, "ram-critical");
+            gtk_widget_add_css_class(lbl_ram, "ram-warning");
+        } else {
+            gtk_widget_remove_css_class(lbl_ram, "ram-warning");
+            gtk_widget_remove_css_class(lbl_ram, "ram-critical");
         }
     }
 
@@ -758,7 +752,7 @@ static void on_app_activate(GtkApplication *app, gpointer user_data) {
     }
 
     if (!css_loaded) {
-        gtk_css_provider_load_from_string(provider, FALLBACK_CSS);
+        gtk_css_provider_load_from_data(provider, FALLBACK_CSS, -1);
     }
 
     gtk_style_context_add_provider_for_display(
@@ -826,7 +820,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    GtkApplication *app = gtk_application_new("org.auralis.shell", G_APPLICATION_DEFAULT_FLAGS);
+    GtkApplication *app = gtk_application_new("org.auralis.shell", G_APPLICATION_FLAGS_NONE);
     g_signal_connect(app, "activate", G_CALLBACK(on_app_activate), NULL);
 
     int status = g_application_run(G_APPLICATION(app), argc, argv);
