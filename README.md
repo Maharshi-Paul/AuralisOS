@@ -138,10 +138,9 @@
 │   │   └── xdg/                            # Desktop-wide defaults
 │   │       └── mimeapps.list               # Default MIME associations for auralis-router in file managers
 │   └── usr/                                # System tools and shared assets
-│       ├── bin/                            # System executables
-│       │   └── auralis-reaper              # 45s idle memory reclamation supervisor daemon
 │       ├── local/bin/                      # AuralisOS helper scripts
 │       │   ├── auralis-hydrate             # Privileged SquashFS download & loop-mount helper script
+│       │   ├── auralis-reaper              # 45s idle memory reclamation supervisor daemon
 │       │   ├── auralis-session             # Wayland session wrapper with VirtualBox software fallback
 │       │   └── auralis-wallpaper           # Wallpaper selector script
 │       └── share/                          # Desktop assets and integration files

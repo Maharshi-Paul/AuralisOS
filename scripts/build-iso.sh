@@ -42,8 +42,8 @@ fi
 if [ -f "${WORKSPACE_ROOT}/overlay/usr/local/bin/auralis-session" ]; then
     chmod +x "${WORKSPACE_ROOT}/overlay/usr/local/bin/auralis-session" 2>/dev/null || true
 fi
-if [ -f "${WORKSPACE_ROOT}/overlay/usr/bin/auralis-reaper" ]; then
-    chmod +x "${WORKSPACE_ROOT}/overlay/usr/bin/auralis-reaper" 2>/dev/null || true
+if [ -f "${WORKSPACE_ROOT}/overlay/usr/local/bin/auralis-reaper" ]; then
+    chmod +x "${WORKSPACE_ROOT}/overlay/usr/local/bin/auralis-reaper" 2>/dev/null || true
 fi
 if [ -f "${WORKSPACE_ROOT}/overlay/etc/init.d/auralis-reaper" ]; then
     chmod +x "${WORKSPACE_ROOT}/overlay/etc/init.d/auralis-reaper" 2>/dev/null || true

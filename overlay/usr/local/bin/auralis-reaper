@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==============================================================================
-# AuralisOS Idle Memory Reaper Daemon: /usr/bin/auralis-reaper
+# AuralisOS Idle Memory Reaper Daemon: /usr/local/bin/auralis-reaper
 # Phase 3: Dynamic Multi-World Compatibility Subsystem & RAM Reclamation
 # Interval: 45 seconds
 # Actions: Kills idle wineserver & waydroid session, flushes kernel page cache

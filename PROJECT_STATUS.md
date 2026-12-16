@@ -92,7 +92,7 @@ flowchart TD
   * **Linux (`.deb`, `.rpm`)**: Dispatches rootless container execution using `podman` + `distrobox`, exporting application icons to the `auralis-shell` Start Menu.
   * **macOS (`.dmg`, `.app`)**: Probes Mach-O magic bytes (`\xcf\xfa\xed\xfe`, `\xca\xfe\xba\xbe`), extracts bundles via `7z`/`darling-dmg`, and executes Mach-O binaries in the Darling prefix.
 * **Kernel & Desktop MIME Registration**: Registered in `/etc/binfmt.d/auralis.conf` and `/usr/share/applications/auralis-router.desktop` handling all 6 MIME types.
-* **Idle Memory Reaper (`auralis-reaper`)**: Background daemon in `overlay/usr/bin/auralis-reaper` checking every 45 seconds via Wayfire IPC. When no Wine or Waydroid windows remain active, it terminates subsystems (`wineserver -k`, `waydroid session stop`) and executes `echo 3 > /proc/sys/vm/drop_caches` to reclaim physical RAM.
+* **Idle Memory Reaper (`auralis-reaper`)**: Background daemon in `overlay/usr/local/bin/auralis-reaper` checking every 45 seconds via Wayfire IPC. When no Wine or Waydroid windows remain active, it terminates subsystems (`wineserver -k`, `waydroid session stop`) and executes `echo 3 > /proc/sys/vm/drop_caches` to reclaim physical RAM.
 
 ### 4. Phase 4: Modular Subsystem Hydrator & App Store GUI
 * **App Store GUI (`auralis-store`)**: Native GTK4 C application in `src/auralis-store/` (39.8 KB):

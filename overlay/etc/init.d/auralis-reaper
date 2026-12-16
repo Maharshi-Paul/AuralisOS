@@ -5,7 +5,7 @@
 
 description="AuralisOS Idle Compatibility Subsystem Memory Reaper Daemon"
 
-command="/usr/bin/auralis-reaper"
+command="/usr/local/bin/auralis-reaper"
 command_background="yes"
 pidfile="/run/auralis-reaper.pid"
 output_log="/var/log/auralis-reaper.log"

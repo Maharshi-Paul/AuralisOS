@@ -549,10 +549,9 @@ if [ -f "$WORKSPACE_ROOT/overlay/etc/xdg/mimeapps.list" ]; then
 fi
 
 # 3. Install auralis-reaper script and OpenRC service
-if [ -f "$WORKSPACE_ROOT/overlay/usr/bin/auralis-reaper" ]; then
-    cp "$WORKSPACE_ROOT/overlay/usr/bin/auralis-reaper" "$TMP/usr/bin/auralis-reaper"
-    cp "$WORKSPACE_ROOT/overlay/usr/bin/auralis-reaper" "$TMP/usr/local/bin/auralis-reaper"
-    chmod +x "$TMP/usr/bin/auralis-reaper" "$TMP/usr/local/bin/auralis-reaper"
+if [ -f "$WORKSPACE_ROOT/overlay/usr/local/bin/auralis-reaper" ]; then
+    cp "$WORKSPACE_ROOT/overlay/usr/local/bin/auralis-reaper" "$TMP/usr/local/bin/auralis-reaper"
+    chmod +x "$TMP/usr/local/bin/auralis-reaper"
 fi
 
 if [ -f "$WORKSPACE_ROOT/overlay/etc/init.d/auralis-reaper" ]; then
@@ -581,8 +580,7 @@ fi
 # 6. Install auralis-hydrate privileged helper script
 if [ -f "$WORKSPACE_ROOT/overlay/usr/local/bin/auralis-hydrate" ]; then
     cp "$WORKSPACE_ROOT/overlay/usr/local/bin/auralis-hydrate" "$TMP/usr/local/bin/auralis-hydrate"
-    cp "$WORKSPACE_ROOT/overlay/usr/local/bin/auralis-hydrate" "$TMP/usr/bin/auralis-hydrate"
-    chmod +x "$TMP/usr/local/bin/auralis-hydrate" "$TMP/usr/bin/auralis-hydrate"
+    chmod +x "$TMP/usr/local/bin/auralis-hydrate"
 fi
 
 # 7. Install curated catalog JSON
@@ -593,14 +591,12 @@ fi
 
 # 8. Install auralis-router binary
 if [ -f "$WORKSPACE_ROOT/src/auralis-router/auralis-router" ]; then
-    cp "$WORKSPACE_ROOT/src/auralis-router/auralis-router" "$TMP/usr/bin/auralis-router"
     cp "$WORKSPACE_ROOT/src/auralis-router/auralis-router" "$TMP/usr/local/bin/auralis-router"
-    chmod +x "$TMP/usr/bin/auralis-router" "$TMP/usr/local/bin/auralis-router"
+    chmod +x "$TMP/usr/local/bin/auralis-router"
 elif command -v go >/dev/null 2>&1 && [ -f "$WORKSPACE_ROOT/src/auralis-router/main.go" ]; then
     echo "[*] Compiling static auralis-router binary..."
-    (cd "$WORKSPACE_ROOT/src/auralis-router" && CGO_ENABLED=0 go build -ldflags="-s -w" -trimpath -o "$TMP/usr/bin/auralis-router" main.go)
-    ln -sf /usr/bin/auralis-router "$TMP/usr/local/bin/auralis-router"
-    chmod +x "$TMP/usr/bin/auralis-router" "$TMP/usr/local/bin/auralis-router"
+    (cd "$WORKSPACE_ROOT/src/auralis-router" && CGO_ENABLED=0 go build -ldflags="-s -w" -trimpath -o "$TMP/usr/local/bin/auralis-router" main.go)
+    chmod +x "$TMP/usr/local/bin/auralis-router"
 fi
 
 # ------------------------------------------------------------------------------
