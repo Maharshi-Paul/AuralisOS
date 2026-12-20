@@ -31,6 +31,7 @@ typedef struct {
     GtkWidget *combo_targets;
     GtkWidget *entry_user;
     GtkWidget *entry_pass;
+    GtkWidget *entry_pass_confirm;
     GtkWidget *entry_host;
     GtkWidget *lbl_target_info;
     
@@ -158,7 +159,6 @@ static void do_start_installation(InstallerApp *app) {
     const char *host = gtk_editable_get_text(GTK_EDITABLE(app->entry_host));
 
     if (!user || strlen(user) == 0) user = "auralis";
-    if (!pass || strlen(pass) == 0) pass = "auralis";
     if (!host || strlen(host) == 0) host = "auralis";
 
     /* Switch to progress page */
@@ -175,14 +175,43 @@ static void do_start_installation(InstallerApp *app) {
         app->selected_target,
         (char *)host,
         (char *)user,
-        (char *)pass,
         NULL
     };
 
+    gint in_fd = -1;
     gint out_fd = -1;
     GError *err = NULL;
     if (g_spawn_async_with_pipes(NULL, argv, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL,
-                                 &app->backend_pid, NULL, &out_fd, NULL, &err)) {
+                                 &app->backend_pid, &in_fd, &out_fd, NULL, &err)) {
+        /* Send the password through stdin, never through process arguments. */
+        GIOChannel *input_channel = g_io_channel_unix_new(in_fd);
+        g_io_channel_set_encoding(input_channel, NULL, NULL);
+        g_io_channel_set_close_on_unref(input_channel, TRUE);
+
+        GError *write_error = NULL;
+        GIOStatus write_status = g_io_channel_write_chars(
+            input_channel, pass, -1, NULL, &write_error);
+
+        if (write_status == G_IO_STATUS_NORMAL) {
+            write_status = g_io_channel_write_chars(
+                input_channel, "\n", 1, NULL, &write_error);
+        }
+
+        if (write_status == G_IO_STATUS_NORMAL) {
+            write_status = g_io_channel_flush(input_channel, &write_error);
+        }
+
+        g_io_channel_unref(input_channel);
+
+        if (write_status != G_IO_STATUS_NORMAL) {
+            gtk_label_set_text(GTK_LABEL(app->lbl_status),
+                               "Error: Could not securely send password.");
+            if (write_error) {
+                g_error_free(write_error);
+            }
+            return;
+        }
+
         app->io_channel = g_io_channel_unix_new(out_fd);
         g_io_channel_set_encoding(app->io_channel, NULL, NULL);
         g_io_add_watch(app->io_channel, G_IO_IN | G_IO_HUP, on_backend_output, app);
@@ -199,9 +228,43 @@ static void on_confirm_dialog_response(GtkDialog *dialog, int response_id, gpoin
     }
 }
 
+static void on_error_dialog_response(GtkDialog *dialog, int response_id,
+                                     gpointer user_data) {
+    (void)response_id;
+    (void)user_data;
+    gtk_window_destroy(GTK_WINDOW(dialog));
+}
+
 static void on_install_now_clicked(GtkWidget *btn, gpointer data) {
     (void)btn;
     InstallerApp *app = (InstallerApp *)data;
+
+    const char *password = gtk_editable_get_text(
+        GTK_EDITABLE(app->entry_pass));
+    const char *confirm = gtk_editable_get_text(
+        GTK_EDITABLE(app->entry_pass_confirm));
+
+    if (!password || strlen(password) == 0) {
+        GtkWidget *dialog = gtk_message_dialog_new(
+            GTK_WINDOW(app->window), GTK_DIALOG_MODAL,
+            GTK_MESSAGE_ERROR, GTK_BUTTONS_OK,
+            "Password cannot be empty.");
+        g_signal_connect(dialog, "response",
+                         G_CALLBACK(on_error_dialog_response), NULL);
+        gtk_widget_set_visible(dialog, TRUE);
+        return;
+    }
+
+    if (g_strcmp0(password, confirm) != 0) {
+        GtkWidget *dialog = gtk_message_dialog_new(
+            GTK_WINDOW(app->window), GTK_DIALOG_MODAL,
+            GTK_MESSAGE_ERROR, GTK_BUTTONS_OK,
+            "Passwords do not match.");
+        g_signal_connect(dialog, "response",
+                         G_CALLBACK(on_error_dialog_response), NULL);
+        gtk_widget_set_visible(dialog, TRUE);
+        return;
+    }
 
     const char *target = gtk_combo_box_get_active_id(GTK_COMBO_BOX(app->combo_targets));
     if (!target || strlen(target) == 0) target = "/dev/sda";
@@ -245,6 +308,7 @@ static void on_show_password_toggled(GtkCheckButton *btn, gpointer user_data) {
     InstallerApp *app = (InstallerApp *)user_data;
     gboolean active = gtk_check_button_get_active(btn);
     gtk_entry_set_visibility(GTK_ENTRY(app->entry_pass), active);
+    gtk_entry_set_visibility(GTK_ENTRY(app->entry_pass_confirm), active);
 }
 
 static void on_continue_clicked(GtkWidget *btn, gpointer data) {
@@ -421,7 +485,6 @@ static void activate(GtkApplication *gtk_app, gpointer user_data) {
     gtk_widget_set_halign(lbl_p, GTK_ALIGN_END);
     app->entry_pass = gtk_entry_new();
     gtk_entry_set_visibility(GTK_ENTRY(app->entry_pass), FALSE);
-    gtk_editable_set_text(GTK_EDITABLE(app->entry_pass), "auralis");
 
     GtkWidget *chk_show_pass = gtk_check_button_new_with_label("Show Password");
     g_signal_connect(chk_show_pass, "toggled", G_CALLBACK(on_show_password_toggled), app);
@@ -436,8 +499,16 @@ static void activate(GtkApplication *gtk_app, gpointer user_data) {
     gtk_grid_attach(GTK_GRID(grid), lbl_p, 0, 1, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), app->entry_pass, 1, 1, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), chk_show_pass, 1, 2, 1, 1);
-    gtk_grid_attach(GTK_GRID(grid), lbl_h, 0, 3, 1, 1);
-    gtk_grid_attach(GTK_GRID(grid), app->entry_host, 1, 3, 1, 1);
+
+    GtkWidget *lbl_confirm = gtk_label_new("Confirm Password:");
+    gtk_widget_set_halign(lbl_confirm, GTK_ALIGN_END);
+    app->entry_pass_confirm = gtk_entry_new();
+    gtk_entry_set_visibility(GTK_ENTRY(app->entry_pass_confirm), FALSE);
+    gtk_grid_attach(GTK_GRID(grid), lbl_confirm, 0, 3, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), app->entry_pass_confirm, 1, 3, 1, 1);
+
+    gtk_grid_attach(GTK_GRID(grid), lbl_h, 0, 4, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), app->entry_host, 1, 4, 1, 1);
     gtk_box_append(GTK_BOX(box_target), grid);
 
     /* Buttons */

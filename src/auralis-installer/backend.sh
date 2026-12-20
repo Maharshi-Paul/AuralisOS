@@ -8,9 +8,9 @@
 # Ensure execution as root using doas/sudo if launched from unprivileged user session
 if [ "$(id -u)" -ne 0 ]; then
     if command -v doas >/dev/null 2>&1; then
-        exec doas "$0" "$@"
+        exec doas -n "$0" "$@"
     elif command -v sudo >/dev/null 2>&1; then
-        exec sudo "$0" "$@"
+        exec sudo -n "$0" "$@"
     else
         echo "ERROR: Installer backend requires root privileges."
         exit 1
@@ -23,11 +23,39 @@ MODE="${1:-loopback}"     # "loopback" or "native"
 TARGET_DEV="${2:-/dev/sda3}" # Partition (for loopback) or Disk (for native)
 HOSTNAME_VAL="${3:-auralis}"
 USERNAME_VAL="${4:-auralis}"
-PASSWORD_VAL="${5:-auralis}"
+
+# Read the installation password from stdin, never from process arguments.
+PASSWORD_VAL=""
+if ! IFS= read -r PASSWORD_VAL; then
+    echo "ERROR: Could not read installation password."
+    exit 1
+fi
+
+if [ -z "$PASSWORD_VAL" ]; then
+    echo "ERROR: No password given. Refusing to install."
+    exit 1
+fi
+
+if [ "$USERNAME_VAL" = "root" ]; then
+    echo "ERROR: The installation username cannot be root."
+    exit 1
+fi
+
+case "$USERNAME_VAL" in
+    ""|*[!a-z0-9_-]*|[!a-z_]*)
+        echo "ERROR: Invalid username."
+        exit 1
+        ;;
+esac
+
+if [ "${#USERNAME_VAL}" -gt 32 ]; then
+    echo "ERROR: Username too long."
+    exit 1
+fi
 
 progress() {
-    local pct="$1"
-    local msg="$2"
+    pct="$1"
+    msg="$2"
     echo "PROGRESS: $pct"
     echo "STATUS: $msg"
 }
@@ -144,21 +172,81 @@ cat > "$TARGET_MNT/etc/hosts" <<EOF
 ::1         localhost ip6-localhost ip6-loopback
 EOF
 
-# Create standard user if not root
-if [ "$USERNAME_VAL" != "root" ] && [ -n "$USERNAME_VAL" ]; then
-    mkdir -p "$TARGET_MNT/home/$USERNAME_VAL"
-    if command -v chroot >/dev/null 2>&1; then
-        chroot "$TARGET_MNT" adduser -D -s /bin/sh "$USERNAME_VAL" 2>/dev/null || true
-        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" wheel 2>/dev/null || true
-        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" video 2>/dev/null || true
-        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" audio 2>/dev/null || true
-        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" seat 2>/dev/null || true
-        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" input 2>/dev/null || true
-        echo "$USERNAME_VAL:$PASSWORD_VAL" | chroot "$TARGET_MNT" chpasswd 2>/dev/null || true
+# Configure the regular installation user.
+if ! command -v chroot >/dev/null 2>&1; then
+    echo "ERROR: chroot is required to configure user accounts."
+    exit 1
+fi
+
+if chroot "$TARGET_MNT" id "$USERNAME_VAL" >/dev/null 2>&1; then
+    # The default live user may already exist in the copied system.
+    chroot "$TARGET_MNT" usermod -s /bin/sh "$USERNAME_VAL" || {
+        echo "ERROR: Failed to configure existing user."
+        exit 1
+    }
+else
+    if [ -x "$TARGET_MNT/usr/sbin/useradd" ] || [ -x "$TARGET_MNT/sbin/useradd" ]; then
+        chroot "$TARGET_MNT" useradd -m -s /bin/sh "$USERNAME_VAL" || {
+            echo "ERROR: Failed to create installation user."
+            exit 1
+        }
+    else
+        chroot "$TARGET_MNT" adduser -D -s /bin/sh "$USERNAME_VAL" || {
+            echo "ERROR: Failed to create installation user."
+            exit 1
+        }
     fi
 fi
-# Set root password
-echo "root:$PASSWORD_VAL" | chroot "$TARGET_MNT" chpasswd 2>/dev/null || true
+
+# Add the user to available administrative and desktop groups.
+for grp in sudo wheel video audio seat input; do
+    if grep -q "^$grp:" "$TARGET_MNT/etc/group" 2>/dev/null; then
+        chroot "$TARGET_MNT" usermod -aG "$grp" "$USERNAME_VAL" 2>/dev/null ||
+        chroot "$TARGET_MNT" addgroup "$USERNAME_VAL" "$grp" 2>/dev/null || {
+            echo "ERROR: Failed to add user to group $grp."
+            exit 1
+        }
+    fi
+done
+
+# Set the selected user's password. Never print it.
+printf '%s:%s\n' "$USERNAME_VAL" "$PASSWORD_VAL" |
+    chroot "$TARGET_MNT" chpasswd >/dev/null 2>&1 || {
+        echo "ERROR: Failed to set the installation user's password."
+        exit 1
+    }
+
+# Remove the live image's passwordless sudo rule.
+rm -f "$TARGET_MNT/etc/sudoers.d/auralis"
+
+# Grant normal password-authenticated sudo access to the installed user.
+if [ -x "$TARGET_MNT/usr/bin/sudo" ] || [ -x "$TARGET_MNT/bin/sudo" ]; then
+    mkdir -p "$TARGET_MNT/etc/sudoers.d"
+    printf '%s ALL=(ALL:ALL) ALL\n' "$USERNAME_VAL" > "$TARGET_MNT/etc/sudoers.d/90-auralis-installer"
+    chmod 0440 "$TARGET_MNT/etc/sudoers.d/90-auralis-installer"
+
+    if [ -x "$TARGET_MNT/usr/sbin/visudo" ]; then
+        chroot "$TARGET_MNT" visudo -cf /etc/sudoers >/dev/null || {
+            echo "ERROR: Generated sudo configuration is invalid."
+            exit 1
+        }
+    fi
+fi
+
+# Lock the old live account if a different username was selected.
+if [ "$USERNAME_VAL" != "auralis" ] &&
+   chroot "$TARGET_MNT" id auralis >/dev/null 2>&1; then
+    chroot "$TARGET_MNT" passwd -l auralis >/dev/null 2>&1 || {
+        echo "ERROR: Failed to lock the leftover live account."
+        exit 1
+    }
+fi
+
+# Root must not receive the installation user's password.
+chroot "$TARGET_MNT" passwd -l root >/dev/null 2>&1 || {
+    echo "ERROR: Failed to lock the root account."
+    exit 1
+}
 
 # Mark target as installed and disable live installer autostart
 mkdir -p "$TARGET_MNT/etc/auralis"
