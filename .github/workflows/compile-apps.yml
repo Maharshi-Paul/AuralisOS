@@ -1,0 +1,24 @@
+name: Compile desktop apps
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libgtk4-layer-shell-dev golang-go
+      - name: Compile C apps and Go router
+        run: |
+          # Target GTK 4.8 APIs. GTK 4.10 deprecated the existing combo and tree widgets.
+          for app in src/auralis-*/Makefile; do
+            make -C "${app%/Makefile}" CFLAGS="-O2 -D_GNU_SOURCE -DGDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_8 -Wall -Wextra -Werror"
+          done

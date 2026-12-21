@@ -571,7 +571,7 @@ static GtkWidget *create_curated_apps_tab(void) {
         gtk_label_set_ellipsize(GTK_LABEL(lbl_desc), PANGO_ELLIPSIZE_END);
         gtk_box_append(GTK_BOX(info_box), lbl_desc);
 
-        char meta_str[64];
+        char meta_str[sizeof(app->version) + sizeof(app->size_str) + sizeof("v • ")];
         snprintf(meta_str, sizeof(meta_str), "v%s • %s", app->version, app->size_str);
         GtkWidget *lbl_meta = gtk_label_new(meta_str);
         gtk_widget_add_css_class(lbl_meta, "engine-meta");

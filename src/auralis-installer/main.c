@@ -74,7 +74,7 @@ static void populate_targets(InstallerApp *app) {
         char size_buf[64] = "";
 
         /* Check filesystem type */
-        char cmd[256];
+        char cmd[sizeof(line) + 64];
         snprintf(cmd, sizeof(cmd), "blkid -s TYPE -o value %s 2>/dev/null", line);
         FILE *fs_fp = popen(cmd, "r");
         if (fs_fp) {

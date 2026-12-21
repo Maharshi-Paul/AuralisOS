@@ -305,7 +305,7 @@ static gboolean update_system_tray(gpointer user_data) {
             if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, "lo") == 0)
                 continue;
 
-            char state_path[256];
+            char state_path[sizeof(entry->d_name) + sizeof("/sys/class/net//operstate")];
             snprintf(state_path, sizeof(state_path), "/sys/class/net/%s/operstate", entry->d_name);
             FILE *sfp = fopen(state_path, "r");
             if (sfp) {
@@ -313,7 +313,7 @@ static gboolean update_system_tray(gpointer user_data) {
                 if (fgets(state, sizeof(state), sfp)) {
                     if (strncmp(state, "up", 2) == 0) {
                         net_up = TRUE;
-                        strncpy(active_iface, entry->d_name, sizeof(active_iface) - 1);
+                        g_strlcpy(active_iface, entry->d_name, sizeof(active_iface));
                         fclose(sfp);
                         break;
                     }
@@ -820,7 +820,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    GtkApplication *app = gtk_application_new("org.auralis.shell", G_APPLICATION_FLAGS_NONE);
+    GtkApplication *app = gtk_application_new("org.auralis.shell", G_APPLICATION_DEFAULT_FLAGS);
     g_signal_connect(app, "activate", G_CALLBACK(on_app_activate), NULL);
 
     int status = g_application_run(G_APPLICATION(app), argc, argv);
