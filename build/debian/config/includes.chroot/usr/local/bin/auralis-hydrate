@@ -25,13 +25,20 @@ case "${1:-}" in
 esac
 
 # Privileged commands require root elevation via doas or sudo
-if [ "$(id -u)" -ne 0 ] && [ "$1" = "enable" -o "$1" = "disable" -o "$1" = "purge" ]; then
-    if command -v doas >/dev/null 2>&1; then
-        exec doas "$0" "$@"
-    elif command -v sudo >/dev/null 2>&1; then
-        exec sudo "$0" "$@"
-    fi
-fi
+case "${1:-}" in
+    enable|disable|remove|purge)
+        if [ "$(id -u)" -ne 0 ]; then
+            if command -v doas >/dev/null 2>&1; then
+                exec doas "$0" "$@"
+            elif command -v sudo >/dev/null 2>&1; then
+                exec sudo "$0" "$@"
+            else
+                echo "Error: root privileges required for '$1' (neither doas nor sudo found)" >&2
+                exit 1
+            fi
+        fi
+        ;;
+esac
 
 SUBSYS_DIR="/var/lib/auralis/subsystems"
 MOUNT_ROOT="/var/lib/auralis/mnt"

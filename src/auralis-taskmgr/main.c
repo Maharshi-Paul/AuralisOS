@@ -1,7 +1,8 @@
 /* ==============================================================================
  * AuralisOS Native "Liquid Glass" Task Manager (auralis-taskmgr)
  * Phase 2: Ultra-Low-Memory Process & Resource Monitor (<95MB System Budget)
- * Direct Kernel Metrics: /proc/meminfo, /proc/stat, /proc/[pid]/stat
+ *
+ * System Metrics: Shared sysinfo module and /proc/[pid]/stat
  * Framework: C11, GTK4, musl libc
  * ============================================================================== */
 
@@ -21,6 +22,8 @@
 #include <time.h>
 
 #include <gtk/gtk.h>
+
+#include "auralis-sysinfo.h"
 
 /* Data model columns for process list */
 enum {
@@ -44,8 +47,7 @@ static ProcTick *prev_proc_ticks = NULL;
 static size_t prev_proc_ticks_count = 0;
 __attribute__((unused)) static size_t prev_proc_ticks_cap = 0;
 
-static unsigned long long prev_cpu_total = 0;
-static unsigned long long prev_cpu_active = 0;
+static AuralisCpuState system_cpu_state = {0};
 static long page_size_bytes = 4096;
 static int num_cpus = 1;
 
@@ -76,76 +78,44 @@ static unsigned long long get_prev_ticks(pid_t pid) {
     return 0;
 }
 
-/* ------------------------------------------------------------------------------
- * Global Metrics: /proc/meminfo & /proc/stat
- * ------------------------------------------------------------------------------ */
-static void read_system_meminfo(double *ram_used_mb, double *ram_total_mb, double *ram_pct,
-                                double *swap_used_mb, double *swap_total_mb, double *swap_pct) {
-    *ram_used_mb = 0; *ram_total_mb = 0; *ram_pct = 0;
-    *swap_used_mb = 0; *swap_total_mb = 0; *swap_pct = 0;
+/*
+ * Reads shared RAM, swap and CPU statistics for the Task Manager.
+ * Converts memory values from KiB to MiB.
+ */
+static gboolean read_system_metrics(double *ram_used_mb,
+                                    double *ram_total_mb,
+                                    double *ram_pct,
+                                    double *swap_used_mb,
+                                    double *swap_total_mb,
+                                    double *swap_pct,
+                                    double *cpu_pct)
+{
+    AuralisMemInfo mem_info;
+    AuralisCpuInfo cpu_info;
 
-    FILE *fp = fopen("/proc/meminfo", "r");
-    if (!fp) return;
-
-    long mem_total = 0, mem_free = 0, mem_avail = 0;
-    long swap_total = 0, swap_free = 0;
-    char line[256];
-
-    while (fgets(line, sizeof(line), fp)) {
-        if (sscanf(line, "MemTotal: %ld kB", &mem_total) == 1) continue;
-        if (sscanf(line, "MemFree: %ld kB", &mem_free) == 1) continue;
-        if (sscanf(line, "MemAvailable: %ld kB", &mem_avail) == 1) continue;
-        if (sscanf(line, "SwapTotal: %ld kB", &swap_total) == 1) continue;
-        if (sscanf(line, "SwapFree: %ld kB", &swap_free) == 1) continue;
-    }
-    fclose(fp);
-
-    if (mem_avail == 0 && mem_total > 0) {
-        mem_avail = mem_free; /* Fallback if MemAvailable not present */
+    if (auralis_mem_read(&mem_info) != 0) {
+        return FALSE;
     }
 
-    if (mem_total > 0) {
-        long mem_used = mem_total - mem_avail;
-        *ram_total_mb = (double)mem_total / 1024.0;
-        *ram_used_mb = (double)mem_used / 1024.0;
-        *ram_pct = ((double)mem_used / (double)mem_total) * 100.0;
+    *ram_used_mb = (double)mem_info.used_kb / 1024.0;
+    *ram_total_mb = (double)mem_info.total_kb / 1024.0;
+    *ram_pct = mem_info.usage_percent;
+
+    *swap_used_mb = (double)mem_info.swap_used_kb / 1024.0;
+    *swap_total_mb = (double)mem_info.swap_total_kb / 1024.0;
+
+    *swap_pct = (*swap_total_mb > 0.0)
+        ? ((double)mem_info.swap_used_kb /
+           (double)mem_info.swap_total_kb) * 100.0
+        : 0.0;
+
+    if (auralis_cpu_read(&system_cpu_state, &cpu_info) == 0) {
+        *cpu_pct = cpu_info.usage_percent;
+    } else {
+        *cpu_pct = 0.0;
     }
 
-    if (swap_total > 0) {
-        long swap_used = swap_total - swap_free;
-        *swap_total_mb = (double)swap_total / 1024.0;
-        *swap_used_mb = (double)swap_used / 1024.0;
-        *swap_pct = ((double)swap_used / (double)swap_total) * 100.0;
-    }
-}
-
-static double read_system_cpu(void) {
-    FILE *fp = fopen("/proc/stat", "r");
-    if (!fp) return 0.0;
-
-    char line[512];
-    unsigned long long user = 0, nice = 0, system = 0, idle = 0;
-    unsigned long long iowait = 0, irq = 0, softirq = 0, steal = 0;
-
-    if (fgets(line, sizeof(line), fp)) {
-        sscanf(line, "cpu %llu %llu %llu %llu %llu %llu %llu %llu",
-               &user, &nice, &system, &idle, &iowait, &irq, &softirq, &steal);
-    }
-    fclose(fp);
-
-    unsigned long long total = user + nice + system + idle + iowait + irq + softirq + steal;
-    unsigned long long active = total - (idle + iowait);
-
-    double cpu_pct = 0.0;
-    if (prev_cpu_total > 0 && total > prev_cpu_total) {
-        unsigned long long delta_total = total - prev_cpu_total;
-        unsigned long long delta_active = active - prev_cpu_active;
-        cpu_pct = ((double)delta_active / (double)delta_total) * 100.0;
-    }
-
-    prev_cpu_total = total;
-    prev_cpu_active = active;
-    return (cpu_pct < 0.0) ? 0.0 : ((cpu_pct > 100.0) ? 100.0 : cpu_pct);
+    return TRUE;
 }
 
 /* ------------------------------------------------------------------------------
@@ -155,24 +125,42 @@ static gboolean refresh_process_list(gpointer user_data) {
     (void)user_data;
 
     /* 1. Update Global Metrics Header */
-    double ram_used, ram_total, ram_pct;
-    double swap_used, swap_total, swap_pct;
-    read_system_meminfo(&ram_used, &ram_total, &ram_pct, &swap_used, &swap_total, &swap_pct);
 
-    double cpu_pct = read_system_cpu();
+    double ram_used = 0.0, ram_total = 0.0, ram_pct = 0.0;
+    double swap_used = 0.0, swap_total = 0.0, swap_pct = 0.0;
+    double cpu_pct = 0.0;
+
+    gboolean metrics_ok = read_system_metrics(
+        &ram_used, &ram_total, &ram_pct,
+        &swap_used, &swap_total, &swap_pct,
+        &cpu_pct
+    );
 
     char buf[128];
+
+    /* CPU */
     snprintf(buf, sizeof(buf), "%.1f%%", cpu_pct);
     gtk_label_set_text(GTK_LABEL(lbl_cpu_val), buf);
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(bar_cpu), cpu_pct / 100.0);
 
-    snprintf(buf, sizeof(buf), "%.0f MB / %.0f MB (%.0f%%)", ram_used, ram_total, ram_pct);
-    gtk_label_set_text(GTK_LABEL(lbl_ram_val), buf);
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(bar_ram), ram_pct / 100.0);
+    /* RAM */
+    if (metrics_ok) {
+        snprintf(buf, sizeof(buf), "%.0f MB / %.0f MB (%.0f%%)",
+                 ram_used, ram_total, ram_pct);
+    } else {
+        snprintf(buf, sizeof(buf), "RAM unavailable");
+    }
 
-    snprintf(buf, sizeof(buf), "%.0f MB / %.0f MB (%.0f%%)", swap_used, swap_total, swap_pct);
+    gtk_label_set_text(GTK_LABEL(lbl_ram_val), buf);
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(bar_ram),
+                                  metrics_ok ? ram_pct / 100.0 : 0.0);
+
+    /* Swap */
+    snprintf(buf, sizeof(buf), "%.0f MB / %.0f MB (%.0f%%)",
+             swap_used, swap_total, swap_pct);
     gtk_label_set_text(GTK_LABEL(lbl_swap_val), buf);
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(bar_swap), swap_total > 0 ? (swap_pct / 100.0) : 0.0);
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(bar_swap),
+                                  swap_total > 0 ? (swap_pct / 100.0) : 0.0);
 
     /* 2. Scan /proc for all running processes */
     DIR *proc_dir = opendir("/proc");
@@ -235,7 +223,7 @@ static gboolean refresh_process_list(gpointer user_data) {
         unsigned long long prev_ticks = get_prev_ticks(pid);
 
         double proc_cpu = 0.0;
-        if (prev_cpu_total > 0 && proc_total_ticks >= prev_ticks) {
+        if (system_cpu_state.initialized && proc_total_ticks >= prev_ticks) {
             unsigned long long delta_proc = proc_total_ticks - prev_ticks;
             /* Approximate instantaneous CPU usage */
             proc_cpu = ((double)delta_proc / 100.0) * (100.0 / (double)num_cpus);
@@ -362,13 +350,17 @@ static void on_stop_subsystems_clicked(GtkButton *btn, gpointer user_data) {
 
     int fd = open("/proc/sys/vm/drop_caches", O_WRONLY);
     if (fd >= 0) {
-        write(fd, "3\n", 2);
+        if (write(fd, "3\n", 2) != 2) {
+            g_warning("Failed to write to drop_caches");
+        }
         close(fd);
     }
 
     fd = open("/proc/sys/vm/compact_memory", O_WRONLY);
     if (fd >= 0) {
-        write(fd, "1\n", 2);
+        if (write(fd, "1\n", 2) != 2) {
+            g_warning("Failed to write to compact_memory");
+        }
         close(fd);
     }
 

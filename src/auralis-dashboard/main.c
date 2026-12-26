@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/statvfs.h>
+#include "auralis-sysinfo.h"
 
 typedef struct {
     GtkWidget *lbl_ram;
@@ -27,57 +28,8 @@ typedef struct {
     GtkWidget *lbl_subsys_linux;
     GtkWidget *lbl_subsys_macos;
     
-    unsigned long long prev_idle;
-    unsigned long long prev_total;
+    AuralisCpuState cpu_state;
 } DashboardApp;
-
-static void read_ram_info(unsigned long *used_mb, unsigned long *total_mb, double *frac) {
-    *used_mb = 0;
-    *total_mb = 1;
-    *frac = 0.0;
-    FILE *f = fopen("/proc/meminfo", "r");
-    if (!f) return;
-    char line[256];
-    unsigned long mem_total = 0, mem_free = 0, mem_avail = 0, buffers = 0, cached = 0;
-    while (fgets(line, sizeof(line), f)) {
-        if (strncmp(line, "MemTotal:", 9) == 0) sscanf(line + 9, "%lu", &mem_total);
-        else if (strncmp(line, "MemFree:", 8) == 0) sscanf(line + 8, "%lu", &mem_free);
-        else if (strncmp(line, "MemAvailable:", 13) == 0) sscanf(line + 13, "%lu", &mem_avail);
-        else if (strncmp(line, "Buffers:", 8) == 0) sscanf(line + 8, "%lu", &buffers);
-        else if (strncmp(line, "Cached:", 7) == 0) sscanf(line + 7, "%lu", &cached);
-    }
-    fclose(f);
-    if (mem_avail == 0) mem_avail = mem_free + buffers + cached;
-    unsigned long used = (mem_total > mem_avail) ? (mem_total - mem_avail) : 0;
-    *used_mb = used / 1024;
-    *total_mb = mem_total / 1024;
-    if (*total_mb > 0) *frac = (double)(*used_mb) / (double)(*total_mb);
-}
-
-static void read_cpu_load(DashboardApp *app, double *load) {
-    *load = 0.0;
-    FILE *f = fopen("/proc/stat", "r");
-    if (!f) return;
-    char line[256];
-    if (fgets(line, sizeof(line), f)) {
-        unsigned long long user, nice, system, idle, iowait, irq, softirq, steal;
-        if (sscanf(line, "cpu %llu %llu %llu %llu %llu %llu %llu %llu",
-                   &user, &nice, &system, &idle, &iowait, &irq, &softirq, &steal) >= 4) {
-            unsigned long long idle_all = idle + iowait;
-            unsigned long long total = user + nice + system + idle + iowait + irq + softirq + steal;
-            if (app->prev_total > 0 && total > app->prev_total) {
-                unsigned long long diff_idle = idle_all - app->prev_idle;
-                unsigned long long diff_total = total - app->prev_total;
-                if (diff_total > 0 && diff_idle <= diff_total) {
-                    *load = (double)(diff_total - diff_idle) / (double)diff_total;
-                }
-            }
-            app->prev_idle = idle_all;
-            app->prev_total = total;
-        }
-    }
-    fclose(f);
-}
 
 static void read_disk_info(double *frac, unsigned long *avail_gb, unsigned long *total_gb) {
     *frac = 0.0;
@@ -94,68 +46,81 @@ static void read_disk_info(double *frac, unsigned long *avail_gb, unsigned long 
     }
 }
 
-static void read_zram_info(unsigned long long *size_kb, unsigned long long *used_kb) {
-    *size_kb = 0;
-    *used_kb = 0;
-    FILE *f = fopen("/proc/swaps", "r");
-    if (!f) return;
-    char line[256], name[128], type[32];
-    unsigned long long size, used;
-    while (fgets(line, sizeof(line), f)) {
-        if (sscanf(line, "%127s %31s %llu %llu", name, type, &size, &used) == 4) {
-            if (strncmp(name, "/dev/zram", 9) == 0) {
-                *size_kb += size;
-                *used_kb += used;
-            }
-        }
-    }
-    fclose(f);
-}
-
 static gboolean update_telemetry(gpointer data) {
     DashboardApp *app = (DashboardApp *)data;
     
     /* 1. RAM */
-    unsigned long ram_used, ram_total;
-    double ram_frac;
-    read_ram_info(&ram_used, &ram_total, &ram_frac);
+    AuralisMemInfo mem_info;
+    int mem_ok = (auralis_mem_read(&mem_info) == 0);
+
     char ram_str[128];
-    snprintf(ram_str, sizeof(ram_str), "%lu MB / %lu MB", ram_used, ram_total);
+    double ram_frac = 0.0;
+
+    if (mem_ok) {
+        unsigned long long ram_used_mb = mem_info.used_kb / 1024;
+        unsigned long long ram_total_mb = mem_info.total_kb / 1024;
+
+        ram_frac = mem_info.usage_percent / 100.0;
+
+        snprintf(ram_str, sizeof(ram_str), "%llu MB / %llu MB",
+                 ram_used_mb, ram_total_mb);
+    } else {
+        snprintf(ram_str, sizeof(ram_str), "RAM unavailable");
+    }
+
     gtk_label_set_text(GTK_LABEL(app->lbl_ram), ram_str);
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_ram), ram_frac);
-    
+
     /* 2. CPU */
-    double cpu_load;
-    read_cpu_load(app, &cpu_load);
+    AuralisCpuInfo cpu_info;
+    double cpu_load = 0.0;
     char cpu_str[64];
-    snprintf(cpu_str, sizeof(cpu_str), "%.1f %% Load", cpu_load * 100.0);
+
+    if (auralis_cpu_read(&app->cpu_state, &cpu_info) == 0) {
+        cpu_load = cpu_info.usage_percent / 100.0;
+        snprintf(cpu_str, sizeof(cpu_str), "%.1f %% Load",
+                 cpu_info.usage_percent);
+    } else {
+        snprintf(cpu_str, sizeof(cpu_str), "CPU unavailable");
+    }
+
     gtk_label_set_text(GTK_LABEL(app->lbl_cpu), cpu_str);
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_cpu), cpu_load);
-    
+
     /* 3. Disk */
     double disk_frac;
     unsigned long avail_gb, total_gb;
     read_disk_info(&disk_frac, &avail_gb, &total_gb);
+
     char disk_str[128];
-    snprintf(disk_str, sizeof(disk_str), "%lu GB Free of %lu GB", avail_gb, total_gb);
+    snprintf(disk_str, sizeof(disk_str), "%lu GB Free of %lu GB",
+             avail_gb, total_gb);
+
     gtk_label_set_text(GTK_LABEL(app->lbl_disk), disk_str);
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_disk), disk_frac);
 
     /* 3b. ZRAM */
-    unsigned long long zram_size_kb, zram_used_kb;
-    read_zram_info(&zram_size_kb, &zram_used_kb);
     char zram_str[128];
-    if (zram_size_kb == 0) {
+
+    if (!mem_ok) {
+        snprintf(zram_str, sizeof(zram_str), "ZRAM unavailable");
+        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram), 0.0);
+    } else if (mem_info.zram_total_kb == 0) {
         snprintf(zram_str, sizeof(zram_str), "ZRAM inactive");
         gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram), 0.0);
     } else {
         snprintf(zram_str, sizeof(zram_str), "%llu MB / %llu MB (zstd)",
-                 zram_used_kb / 1024, zram_size_kb / 1024);
-        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->bar_zram),
-                                      (double)zram_used_kb / (double)zram_size_kb);
+                 mem_info.zram_used_kb / 1024,
+                 mem_info.zram_total_kb / 1024);
+
+        gtk_progress_bar_set_fraction(
+            GTK_PROGRESS_BAR(app->bar_zram),
+            (double)mem_info.zram_used_kb /
+            (double)mem_info.zram_total_kb);
     }
+
     gtk_label_set_text(GTK_LABEL(app->lbl_zram), zram_str);
-    
+
     /* 4. Subsystem Mount States */
     FILE *fmount = fopen("/proc/mounts", "r");
     gboolean wine_on = FALSE, android_on = FALSE, linux_on = FALSE, macos_on = FALSE;

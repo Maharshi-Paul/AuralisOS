@@ -1,0 +1,10 @@
+# Override of the file shipped by the Debian foot package.
+# foot --server is a background mode, so hide it from the start menu.
+# The normal Foot terminal entry (foot.desktop) is not changed.
+[Desktop Entry]
+Type=Application
+Name=Foot Server
+Exec=foot --server
+Icon=foot
+Terminal=false
+NoDisplay=true
