@@ -19,7 +19,24 @@ fi
 
 set -e
 
+# shellcheck disable=SC2329
+backend_exit_trap() {
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "ERROR: Backend exited with status $status."
+    fi
+}
+trap backend_exit_trap EXIT
+
 MODE="${1:-loopback}"     # "loopback" or "native"
+
+case "$MODE" in
+    loopback|native) ;;
+    *)
+        echo "ERROR: Invalid installation mode."
+        exit 1
+        ;;
+esac
 TARGET_DEV="${2:-/dev/sda3}" # Partition (for loopback) or Disk (for native)
 HOSTNAME_VAL="${3:-auralis}"
 USERNAME_VAL="${4:-auralis}"
@@ -63,12 +80,21 @@ progress() {
 progress 5 "Initializing installer environment..."
 
 # Ensure required tools
-for tool in parted mkfs.ext4 blkid mount umount; do
+for tool in parted mkfs.ext4 blkid mount umount mountpoint lsblk chroot; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "ERROR: Required tool '$tool' is not installed."
         exit 1
     fi
 done
+
+if [ "$MODE" = "native" ]; then
+    for tool in mkfs.vfat mountpoint update-initramfs grub-install update-grub; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "ERROR: Native installation requires '$tool'."
+            exit 1
+        fi
+    done
+fi
 
 TARGET_MNT="/mnt/auralis_install_target"
 mkdir -p "$TARGET_MNT"
@@ -107,44 +133,87 @@ if [ "$MODE" = "loopback" ]; then
 # Mode 2: Native Drive / Dedicated Partition Installation
 # ==============================================================================
 elif [ "$MODE" = "native" ]; then
-    progress 15 "Preparing target disk ($TARGET_DEV)..."
+    progress 15 "Validating native installation target..."
 
-    # Check if target is a whole disk (e.g., /dev/sda, /dev/nvme0n1)
-    if [ -b "$TARGET_DEV" ] && ! echo "$TARGET_DEV" | grep -qE '[0-9]$'; then
-        progress 20 "Partitioning entire disk with GPT layout..."
-        parted -s "$TARGET_DEV" mklabel gpt
-        parted -s "$TARGET_DEV" mkpart ESP fat32 1MiB 513MiB
-        parted -s "$TARGET_DEV" set 1 esp on
-        parted -s "$TARGET_DEV" mkpart AuralisRoot ext4 513MiB 100%
+    if [ ! -b "$TARGET_DEV" ]; then
+        echo "ERROR: Native target is not a block device: $TARGET_DEV"
+        exit 1
+    fi
 
-        # Wait for device nodes to populate
-        sleep 1
-        if echo "$TARGET_DEV" | grep -q "nvme"; then
+    TARGET_TYPE="$(lsblk -dn -o TYPE "$TARGET_DEV" 2>/dev/null || true)"
+    if [ "$TARGET_TYPE" != "disk" ]; then
+        echo "ERROR: Native installation requires a whole disk, not a partition."
+        exit 1
+    fi
+
+    if lsblk -nrpo MOUNTPOINTS "$TARGET_DEV" |
+       grep -q '[^[:space:]]'; then
+        echo "ERROR: Target disk has mounted filesystems. Unmount them first."
+        exit 1
+    fi
+
+    if ! command -v swapon >/dev/null 2>&1; then
+        echo "ERROR: Cannot verify active swap devices; swapon is required."
+        exit 1
+    fi
+
+    while IFS= read -r node; do
+        [ -n "$node" ] || continue
+        if swapon --show=NAME --noheadings 2>/dev/null |
+           grep -Fxq "$node"; then
+            echo "ERROR: Target disk contains active swap: $node"
+            exit 1
+        fi
+    done <<EOF
+$(lsblk -nrpo NAME "$TARGET_DEV")
+EOF
+
+    progress 20 "Creating GPT and EFI/Linux partitions..."
+    parted -s "$TARGET_DEV" mklabel gpt
+    parted -s "$TARGET_DEV" mkpart ESP fat32 1MiB 513MiB
+    parted -s "$TARGET_DEV" set 1 esp on
+    parted -s "$TARGET_DEV" mkpart AuralisRoot ext4 513MiB 100%
+
+    # Refresh the kernel partition table and wait for device nodes.
+    if command -v partprobe >/dev/null 2>&1; then
+        partprobe "$TARGET_DEV" 2>/dev/null || true
+    fi
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm settle 2>/dev/null || true
+    fi
+
+    case "$TARGET_DEV" in
+        /dev/nvme*|/dev/mmcblk*)
             EFI_PART="${TARGET_DEV}p1"
             ROOT_PART="${TARGET_DEV}p2"
-        else
+            ;;
+        *)
             EFI_PART="${TARGET_DEV}1"
             ROOT_PART="${TARGET_DEV}2"
+            ;;
+    esac
+
+    tries=0
+    while [ ! -b "$EFI_PART" ] || [ ! -b "$ROOT_PART" ]; do
+        if [ "$tries" -ge 10 ]; then
+            echo "ERROR: Partition device nodes did not appear."
+            exit 1
         fi
+        sleep 1
+        tries=$((tries + 1))
+    done
 
-        progress 25 "Formatting EFI System Partition (FAT32)..."
-        mkfs.vfat -F 32 -n "EFI" "$EFI_PART"
+    progress 25 "Formatting EFI System Partition..."
+    mkfs.vfat -F 32 -n EFI "$EFI_PART"
 
-        progress 30 "Formatting Linux Root Partition (ext4)..."
-        mkfs.ext4 -F -L "AURALIS_ROOT" "$ROOT_PART"
+    progress 30 "Formatting Linux root partition..."
+    mkfs.ext4 -F -L AURALIS_ROOT "$ROOT_PART"
 
-        progress 35 "Mounting root partition..."
-        mount "$ROOT_PART" "$TARGET_MNT"
+    progress 35 "Mounting installation filesystems..."
+    mount "$ROOT_PART" "$TARGET_MNT"
+    mkdir -p "$TARGET_MNT/boot/efi"
+    mount "$EFI_PART" "$TARGET_MNT/boot/efi"
 
-        mkdir -p "$TARGET_MNT/boot/efi"
-        mount "$EFI_PART" "$TARGET_MNT/boot/efi"
-    else
-        # Single partition install
-        progress 25 "Formatting target partition ($TARGET_DEV) as ext4..."
-        umount "$TARGET_DEV" 2>/dev/null || true
-        mkfs.ext4 -F -L "AURALIS_ROOT" "$TARGET_DEV"
-        mount "$TARGET_DEV" "$TARGET_MNT"
-    fi
 fi
 
 # ==============================================================================
@@ -152,11 +221,25 @@ fi
 # ==============================================================================
 progress 55 "Deploying AuralisOS base system files..."
 
-# Copy live rootfs excluding virtual filesystems and mount points
-for dir in bin sbin lib usr etc root home var; do
-    if [ -d "/$dir" ]; then
-        mkdir -p "$TARGET_MNT/$dir"
-        cp -a "/$dir/." "$TARGET_MNT/$dir/" 2>/dev/null || true
+# Copy the live root filesystem, preserving usr-merged symlinks.
+# Virtual filesystems and mount points are recreated separately.
+for dir in usr bin sbin lib lib64 etc root home var opt srv; do
+    if [ -L "/$dir" ]; then
+        echo "STATUS: Preserving system symlink /$dir..."
+        if ! cp -a "/$dir" "$TARGET_MNT/"; then
+            echo "ERROR: Failed to preserve system symlink /$dir."
+            exit 1
+        fi
+    elif [ -d "/$dir" ]; then
+        echo "STATUS: Copying /$dir to installation target..."
+        if ! mkdir -p "$TARGET_MNT/$dir"; then
+            echo "ERROR: Could not create target directory for /$dir."
+            exit 1
+        fi
+        if ! cp -a "/$dir/." "$TARGET_MNT/$dir/"; then
+            echo "ERROR: Failed while copying /$dir to installation target."
+            exit 1
+        fi
     fi
 done
 
@@ -172,12 +255,14 @@ cat > "$TARGET_MNT/etc/hosts" <<EOF
 ::1         localhost ip6-localhost ip6-loopback
 EOF
 
+progress 71 "Checking installation user..."
 # Configure the regular installation user.
 if ! command -v chroot >/dev/null 2>&1; then
     echo "ERROR: chroot is required to configure user accounts."
     exit 1
 fi
 
+progress 72 "Creating or updating installation user..."
 if chroot "$TARGET_MNT" id "$USERNAME_VAL" >/dev/null 2>&1; then
     # The default live user may already exist in the copied system.
     chroot "$TARGET_MNT" usermod -s /bin/sh "$USERNAME_VAL" || {
@@ -198,6 +283,7 @@ else
     fi
 fi
 
+progress 74 "Configuring user groups..."
 # Add the user to available administrative and desktop groups.
 for grp in sudo wheel video audio seat input; do
     if grep -q "^$grp:" "$TARGET_MNT/etc/group" 2>/dev/null; then
@@ -209,6 +295,7 @@ for grp in sudo wheel video audio seat input; do
     fi
 done
 
+progress 76 "Setting installation user password..."
 # Set the selected user's password. Never print it.
 printf '%s:%s\n' "$USERNAME_VAL" "$PASSWORD_VAL" |
     chroot "$TARGET_MNT" chpasswd >/dev/null 2>&1 || {
@@ -216,6 +303,7 @@ printf '%s:%s\n' "$USERNAME_VAL" "$PASSWORD_VAL" |
         exit 1
     }
 
+progress 78 "Configuring sudo permissions..."
 # Remove the live image's passwordless sudo rule.
 rm -f "$TARGET_MNT/etc/sudoers.d/auralis"
 
@@ -233,6 +321,7 @@ if [ -x "$TARGET_MNT/usr/bin/sudo" ] || [ -x "$TARGET_MNT/bin/sudo" ]; then
     fi
 fi
 
+progress 80 "Securing system accounts..."
 # Lock the old live account if a different username was selected.
 if [ "$USERNAME_VAL" != "auralis" ] &&
    chroot "$TARGET_MNT" id auralis >/dev/null 2>&1; then
@@ -248,6 +337,7 @@ chroot "$TARGET_MNT" passwd -l root >/dev/null 2>&1 || {
     exit 1
 }
 
+progress 82 "Finalizing user and system identity..."
 # Mark target as installed and disable live installer autostart
 mkdir -p "$TARGET_MNT/etc/auralis"
 touch "$TARGET_MNT/etc/auralis/installed"
@@ -262,32 +352,135 @@ fi
 # ==============================================================================
 progress 85 "Installing GRUB2 UEFI Bootloader..."
 
-# Copy kernel and initramfs to target
+# Copy the Debian kernel and its matching initrd to the target.
+progress 86 "Copying Debian kernel and initrd..."
 mkdir -p "$TARGET_MNT/boot"
-cp -f /boot/vmlinuz* "$TARGET_MNT/boot/" 2>/dev/null || true
-cp -f /boot/initramfs* "$TARGET_MNT/boot/" 2>/dev/null || true
 
-# If EFI partition is mounted, copy EFI bootloader
-EFI_DEST=""
-if [ -d "$TARGET_MNT/boot/efi" ] && mountpoint -q "$TARGET_MNT/boot/efi"; then
-    EFI_DEST="$TARGET_MNT/boot/efi"
-elif [ "$MODE" = "loopback" ]; then
-    # Look for Windows EFI System Partition on same disk
-    EFI_BLK="$(blkid -t TYPE="vfat" -o device 2>/dev/null | grep -iE '1$|p1$' | head -n1 || true)"
-    if [ -n "$EFI_BLK" ]; then
-        mkdir -p /mnt/win_esp
-        mount "$EFI_BLK" /mnt/win_esp 2>/dev/null && EFI_DEST="/mnt/win_esp" || true
+KERNEL_COUNT=0
+INITRD_COUNT=0
+KERNEL_VERSION=""
+
+for file in /boot/vmlinuz-*; do
+    [ -f "$file" ] || continue
+    cp -L "$file" "$TARGET_MNT/boot/"
+    if [ -z "$KERNEL_VERSION" ]; then
+        KERNEL_VERSION="${file##*/vmlinuz-}"
+    fi
+    KERNEL_COUNT=$((KERNEL_COUNT + 1))
+done
+
+for file in /boot/initrd.img-*; do
+    [ -f "$file" ] || continue
+    cp -L "$file" "$TARGET_MNT/boot/"
+    INITRD_COUNT=$((INITRD_COUNT + 1))
+done
+
+if [ "$MODE" = "native" ]; then
+    if [ "$KERNEL_COUNT" -eq 0 ] || [ "$INITRD_COUNT" -eq 0 ]; then
+        echo "ERROR: Debian kernel or initrd is missing from /boot."
+        exit 1
     fi
 fi
 
-if [ -n "$EFI_DEST" ] && [ -d "$EFI_DEST" ]; then
-    mkdir -p "$EFI_DEST/EFI/AuralisOS" "$EFI_DEST/EFI/boot"
-    cp -f /efi/boot/bootx64.efi "$EFI_DEST/EFI/AuralisOS/grubx64.efi" 2>/dev/null || true
-    cp -f /efi/boot/bootx64.efi "$EFI_DEST/EFI/boot/bootx64.efi" 2>/dev/null || true
+# Configure native UEFI boot or preserve the loopback boot configuration.
+if [ "$MODE" = "native" ]; then
+    progress 87 "Preparing installed system boot configuration..."
 
-    # Generate GRUB configuration
-    mkdir -p "$EFI_DEST/EFI/AuralisOS"
-    cat > "$EFI_DEST/EFI/AuralisOS/grub.cfg" <<EOF
+    if [ -z "${EFI_PART:-}" ] || [ -z "${ROOT_PART:-}" ]; then
+        echo "ERROR: Native UEFI installation requires a whole-disk target with an EFI partition."
+        exit 1
+    fi
+
+    if [ -z "$KERNEL_VERSION" ]; then
+        echo "ERROR: Could not determine the installed kernel version."
+        exit 1
+    fi
+
+    ROOT_UUID="$(blkid -s UUID -o value "$ROOT_PART")"
+    EFI_UUID="$(blkid -s UUID -o value "$EFI_PART")"
+
+    if [ -z "$ROOT_UUID" ] || [ -z "$EFI_UUID" ]; then
+        echo "ERROR: Could not determine root or EFI filesystem UUID."
+        exit 1
+    fi
+
+    # Replace the live image's fstab with the installed filesystem layout.
+    cat > "$TARGET_MNT/etc/fstab" <<EOF
+UUID=$ROOT_UUID / ext4 errors=remount-ro 0 1
+UUID=$EFI_UUID /boot/efi vfat umask=0077 0 1
+EOF
+
+    progress 88 "Preparing chroot for initramfs and GRUB..."
+
+    mount --rbind /dev "$TARGET_MNT/dev"
+    mount --make-rslave "$TARGET_MNT/dev"
+    mount -t proc proc "$TARGET_MNT/proc"
+    mount --rbind /sys "$TARGET_MNT/sys"
+    mount --make-rslave "$TARGET_MNT/sys"
+    mount --rbind /run "$TARGET_MNT/run"
+    mount --make-rslave "$TARGET_MNT/run"
+
+    progress 90 "Generating installed-system initramfs..."
+    chroot "$TARGET_MNT" update-initramfs -u -k "$KERNEL_VERSION" || {
+        echo "ERROR: Failed to generate the installed-system initramfs."
+        exit 1
+    }
+
+    progress 92 "Installing GRUB UEFI bootloader..."
+    chroot "$TARGET_MNT" grub-install \
+        --target=x86_64-efi \
+        --efi-directory=/boot/efi \
+        --bootloader-id=AuralisOS \
+        --no-nvram \
+        --removable \
+        --recheck || {
+            echo "ERROR: GRUB UEFI installation failed."
+            exit 1
+        }
+
+    progress 94 "Generating GRUB boot configuration..."
+    chroot "$TARGET_MNT" update-grub || {
+        echo "ERROR: Failed to generate GRUB configuration."
+        exit 1
+    }
+
+    if [ ! -s "$TARGET_MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ]; then
+        echo "ERROR: UEFI fallback bootloader was not created."
+        exit 1
+    fi
+
+    if [ ! -s "$TARGET_MNT/boot/grub/grub.cfg" ]; then
+        echo "ERROR: GRUB configuration was not created."
+        exit 1
+    fi
+
+elif [ "$MODE" = "loopback" ]; then
+    EFI_DEST=""
+
+    if [ -d "$TARGET_MNT/boot/efi" ] &&
+       mountpoint -q "$TARGET_MNT/boot/efi"; then
+        EFI_DEST="$TARGET_MNT/boot/efi"
+    else
+        EFI_BLK="$(blkid -t TYPE=vfat -o device 2>/dev/null |
+            grep -iE '1$|p1$' | head -n1 || true)"
+
+        if [ -n "$EFI_BLK" ]; then
+            mkdir -p /mnt/win_esp
+            mount "$EFI_BLK" /mnt/win_esp 2>/dev/null &&
+                EFI_DEST="/mnt/win_esp" || true
+        fi
+    fi
+
+    if [ -n "$EFI_DEST" ] && [ -d "$EFI_DEST" ]; then
+        echo "STATUS: Preparing loopback EFI configuration..."
+        mkdir -p "$EFI_DEST/EFI/AuralisOS" "$EFI_DEST/EFI/boot"
+
+        cp -f /efi/boot/bootx64.efi \
+            "$EFI_DEST/EFI/AuralisOS/grubx64.efi" 2>/dev/null || true
+        cp -f /efi/boot/bootx64.efi \
+            "$EFI_DEST/EFI/boot/bootx64.efi" 2>/dev/null || true
+
+        cat > "$EFI_DEST/EFI/AuralisOS/grub.cfg" <<EOF
 set timeout=5
 set default=0
 
@@ -302,17 +495,43 @@ menuentry "Windows Boot Manager" {
     chainloader /EFI/Microsoft/Boot/bootmgfw.efi
 }
 EOF
+    fi
 fi
 
 progress 95 "Finalizing filesystems and flushing caches..."
 sync
-umount "$TARGET_MNT/boot/efi" 2>/dev/null || true
-umount "$TARGET_MNT" 2>/dev/null || true
-if [ "$MODE" = "loopback" ]; then
-    umount /mnt/win_host 2>/dev/null || true
-    umount /mnt/win_esp 2>/dev/null || true
+
+if [ "$MODE" = "native" ]; then
+    for mount_dir in run sys proc dev boot/efi; do
+        mount_path="$TARGET_MNT/$mount_dir"
+        if mountpoint -q "$mount_path"; then
+            if ! umount -R "$mount_path"; then
+                echo "ERROR: Failed to unmount $mount_path."
+                exit 1
+            fi
+        fi
+    done
 fi
 
+if mountpoint -q "$TARGET_MNT"; then
+    if ! umount "$TARGET_MNT"; then
+        echo "ERROR: Failed to unmount installation target."
+        exit 1
+    fi
+fi
+
+if [ "$MODE" = "loopback" ]; then
+    for mount_path in /mnt/win_esp /mnt/win_host; do
+        if mountpoint -q "$mount_path"; then
+            if ! umount "$mount_path"; then
+                echo "ERROR: Failed to unmount $mount_path."
+                exit 1
+            fi
+        fi
+    done
+fi
+
+sync
 progress 100 "Installation completed successfully!"
 echo "SUCCESS"
 exit 0

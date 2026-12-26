@@ -4,7 +4,7 @@
  * Desktop Integration: Liquid Glass Frosted UI with Dual-Kawase Blur
  * Modes:
  *   1. "Install Next to Windows" (Zero-Repartitioning Loopback Dual-Boot)
- *   2. "Native Drive Install" (Entire Disk or Dedicated Partition)
+ *   2. "Native Drive Install" (Entire Disk)
  * ============================================================================== */
 
 #ifndef _GNU_SOURCE
@@ -48,126 +48,275 @@ typedef struct {
     char selected_target[128];
     GPid backend_pid;
     GIOChannel *io_channel;
+
+    gboolean backend_exited;
+    gboolean backend_output_closed;
+    gboolean backend_exit_ok;
+    gboolean backend_success;
+    char backend_error[512];
 } InstallerApp;
 
 static InstallerApp app_data;
 
-/* Probe block devices and partitions */
+/* Probe whole disks for native installs and NTFS partitions for loopback. */
 static void populate_targets(InstallerApp *app) {
     gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(app->combo_targets));
 
-    FILE *fp = popen("blkid -o device 2>/dev/null", "r");
+    gboolean loopback = (strcmp(app->selected_mode, "loopback") == 0);
+    FILE *fp = popen("lsblk -b -P -p -n -o NAME,TYPE,SIZE 2>/dev/null", "r");
+
     if (!fp) {
-        gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->combo_targets), "/dev/sda", "Default Disk (/dev/sda)");
-        gtk_combo_box_set_active(GTK_COMBO_BOX(app->combo_targets), 0);
+        gtk_combo_box_text_append(
+            GTK_COMBO_BOX_TEXT(app->combo_targets),
+            "none", "Unable to enumerate storage devices");
         return;
     }
 
-    char line[256];
+    char line[512];
     int count = 0;
+
     while (fgets(line, sizeof(line), fp)) {
-        line[strcspn(line, "\r\n")] = '\0';
-        if (strlen(line) == 0 || strstr(line, "loop") || strstr(line, "sr0") || strstr(line, "ram"))
+        char device[256] = "";
+        char type[32] = "";
+        unsigned long long bytes = 0;
+
+        if (sscanf(line,
+                   "NAME=\"%255[^\"]\" TYPE=\"%31[^\"]\" SIZE=\"%llu\"",
+                   device, type, &bytes) != 3)
             continue;
 
-        char desc[512];
-        char fstype[64] = "Unknown";
-        char size_buf[64] = "";
+        if (strncmp(device, "/dev/", 5) != 0 ||
+            strspn(device,
+                   "/dev/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+                != strlen(device))
+            continue;
 
-        /* Check filesystem type */
-        char cmd[256];
-        snprintf(cmd, sizeof(cmd), "blkid -s TYPE -o value %s 2>/dev/null", line);
-        FILE *fs_fp = popen(cmd, "r");
-        if (fs_fp) {
-            if (fgets(fstype, sizeof(fstype), fs_fp)) {
+        const char *base = strrchr(device, '/');
+        base = base ? base + 1 : device;
+
+        if (g_str_has_prefix(base, "zram") ||
+            g_str_has_prefix(base, "loop") ||
+            g_str_has_prefix(base, "ram"))
+            continue;
+
+        if (loopback) {
+            if (strcmp(type, "part") != 0)
+                continue;
+
+            char cmd[512];
+            char fstype[64] = "";
+
+            snprintf(cmd, sizeof(cmd),
+                     "blkid -s TYPE -o value -- '%s' 2>/dev/null",
+                     device);
+
+            FILE *fs_fp = popen(cmd, "r");
+            if (!fs_fp)
+                continue;
+
+            if (fgets(fstype, sizeof(fstype), fs_fp))
                 fstype[strcspn(fstype, "\r\n")] = '\0';
-            }
+
             pclose(fs_fp);
-        }
 
-        /* Check size */
-        char disk_name[64];
-        const char *base = strrchr(line, '/');
-        if (base) {
-            snprintf(disk_name, sizeof(disk_name), "%s", base + 1);
-            snprintf(cmd, sizeof(cmd), "lsblk -b -n -o SIZE %s 2>/dev/null | head -n1", line);
-            FILE *sz_fp = popen(cmd, "r");
-            if (sz_fp) {
-                long long bytes = 0;
-                if (fscanf(sz_fp, "%lld", &bytes) == 1 && bytes > 0) {
-                    double gb = (double)bytes / (1024.0 * 1024.0 * 1024.0);
-                    snprintf(size_buf, sizeof(size_buf), " (%.1f GB)", gb);
-                }
-                pclose(sz_fp);
-            }
-        }
-
-        int is_ntfs = (strcasecmp(fstype, "ntfs") == 0 || strcasecmp(fstype, "ntfs3") == 0);
-        if (strcmp(app->selected_mode, "loopback") == 0) {
-            if (is_ntfs) {
-                snprintf(desc, sizeof(desc), "⭐ Windows C: [%s]%s -> %s", fstype, size_buf, line);
-            } else {
-                snprintf(desc, sizeof(desc), "%s [%s]%s", line, fstype, size_buf);
-            }
+            if (g_ascii_strcasecmp(fstype, "ntfs") != 0 &&
+                g_ascii_strcasecmp(fstype, "ntfs3") != 0)
+                continue;
         } else {
-            snprintf(desc, sizeof(desc), "%s [%s]%s", line, fstype, size_buf);
+            if (strcmp(type, "disk") != 0)
+                continue;
         }
 
-        gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->combo_targets), line, desc);
+        char desc[512];
+        double gb = (double)bytes / (1024.0 * 1024.0 * 1024.0);
+
+        if (loopback) {
+            snprintf(desc, sizeof(desc),
+                     "Windows NTFS partition %s (%.1f GB)",
+                     device, gb);
+        } else {
+            snprintf(desc, sizeof(desc),
+                     "Disk %s (%.1f GB) — entire disk will be erased",
+                     device, gb);
+        }
+
+        gtk_combo_box_text_append(
+            GTK_COMBO_BOX_TEXT(app->combo_targets), device, desc);
         count++;
     }
+
     pclose(fp);
 
     if (count > 0) {
         gtk_combo_box_set_active(GTK_COMBO_BOX(app->combo_targets), 0);
     } else {
-        gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->combo_targets), "/dev/sda", "Drive /dev/sda (Generic)");
-        gtk_combo_box_set_active(GTK_COMBO_BOX(app->combo_targets), 0);
+        gtk_combo_box_text_append(
+            GTK_COMBO_BOX_TEXT(app->combo_targets),
+            "none",
+            loopback ? "No NTFS Windows partitions detected"
+                     : "No whole disks detected");
     }
 }
 
-/* Background process output watcher */
-static gboolean on_backend_output(GIOChannel *source, GIOCondition condition, gpointer data) {
+/* Backend output and process monitoring */
+
+static void process_backend_line(InstallerApp *app, const gchar *line) {
+    if (g_str_has_prefix(line, "PROGRESS: ")) {
+        int pct = CLAMP(atoi(line + 10), 0, 100);
+        gtk_progress_bar_set_fraction(
+            GTK_PROGRESS_BAR(app->progress_bar), (double)pct / 100.0);
+
+    } else if (g_str_has_prefix(line, "STATUS: ")) {
+        gtk_label_set_text(GTK_LABEL(app->lbl_status), line + 8);
+
+    } else if (g_str_has_prefix(line, "ERROR:")) {
+        const gchar *detail = line + 6;
+        while (*detail == ' ') detail++;
+
+        g_snprintf(app->backend_error, sizeof(app->backend_error),
+                   "%s", detail);
+
+        gtk_spinner_stop(GTK_SPINNER(app->spinner));
+        gtk_label_set_text(GTK_LABEL(app->lbl_status),
+                           app->backend_error);
+
+    } else if (g_strcmp0(line, "SUCCESS") == 0) {
+        app->backend_success = TRUE;
+    }
+}
+
+static void maybe_finish_backend(InstallerApp *app) {
+    if (!app->backend_exited || !app->backend_output_closed)
+        return;
+
+    gtk_spinner_stop(GTK_SPINNER(app->spinner));
+
+    if (app->backend_exit_ok &&
+        app->backend_success &&
+        app->backend_error[0] == '\0') {
+
+        gtk_progress_bar_set_fraction(
+            GTK_PROGRESS_BAR(app->progress_bar), 1.0);
+        gtk_stack_set_visible_child_name(
+            GTK_STACK(app->stack), "complete");
+
+    } else if (app->backend_error[0] != '\0') {
+        gchar *message = g_strdup_printf(
+            "Installation failed: %s", app->backend_error);
+        gtk_label_set_text(GTK_LABEL(app->lbl_status), message);
+        g_free(message);
+
+    } else if (!app->backend_exit_ok) {
+        gtk_label_set_text(GTK_LABEL(app->lbl_status),
+                           "Installer backend exited unsuccessfully.");
+
+    } else {
+        gtk_label_set_text(GTK_LABEL(app->lbl_status),
+                           "Installer exited without reporting SUCCESS.");
+    }
+}
+
+static gboolean on_backend_output(GIOChannel *source,
+                                  GIOCondition condition,
+                                  gpointer data) {
     (void)condition;
+
     InstallerApp *app = (InstallerApp *)data;
     gchar *line = NULL;
     gsize length = 0;
     GError *error = NULL;
 
-    if (g_io_channel_read_line(source, &line, &length, NULL, &error) == G_IO_STATUS_NORMAL) {
-        if (line) {
+    GIOStatus status = g_io_channel_read_line(
+        source, &line, &length, NULL, &error);
+
+    if (status == G_IO_STATUS_NORMAL ||
+        status == G_IO_STATUS_EOF) {
+
+        if (line != NULL) {
             line[strcspn(line, "\r\n")] = '\0';
-            if (g_str_has_prefix(line, "PROGRESS: ")) {
-                int pct = atoi(line + 10);
-                gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->progress_bar), (double)pct / 100.0);
-            } else if (g_str_has_prefix(line, "STATUS: ")) {
-                gtk_label_set_text(GTK_LABEL(app->lbl_status), line + 8);
-            } else if (g_strcmp0(line, "SUCCESS") == 0) {
-                gtk_spinner_stop(GTK_SPINNER(app->spinner));
-                gtk_stack_set_visible_child_name(GTK_STACK(app->stack), "complete");
-            }
+            process_backend_line(app, line);
             g_free(line);
         }
+
+        if (status == G_IO_STATUS_NORMAL) {
+            if (error) g_error_free(error);
+            return TRUE;
+        }
+    }
+
+    if (status == G_IO_STATUS_AGAIN) {
+        if (error) g_error_free(error);
         return TRUE;
     }
+
+    if (error != NULL) {
+        if (app->backend_error[0] == '\0') {
+            g_snprintf(app->backend_error,
+                       sizeof(app->backend_error),
+                       "Could not read installer output: %s",
+                       error->message);
+        }
+        g_error_free(error);
+    }
+
+    if (app->io_channel == source) {
+        GIOChannel *channel = app->io_channel;
+        app->io_channel = NULL;
+        g_io_channel_unref(channel);
+    }
+
+    app->backend_output_closed = TRUE;
+    maybe_finish_backend(app);
     return FALSE;
 }
 
+static void on_backend_exit(GPid pid, gint wait_status, gpointer data) {
+    InstallerApp *app = (InstallerApp *)data;
+    GError *error = NULL;
+
+    app->backend_exited = TRUE;
+    app->backend_exit_ok =
+        g_spawn_check_wait_status(wait_status, &error);
+
+    app->backend_pid = 0;
+    g_spawn_close_pid(pid);
+
+    if (!app->backend_exit_ok && app->backend_error[0] == '\0') {
+        g_snprintf(app->backend_error,
+                   sizeof(app->backend_error),
+                   "Backend process failed: %s",
+                   error ? error->message : "unknown exit status");
+    }
+
+    if (error) g_error_free(error);
+
+    maybe_finish_backend(app);
+}
+
 static void do_start_installation(InstallerApp *app) {
-    const char *user = gtk_editable_get_text(GTK_EDITABLE(app->entry_user));
-    const char *pass = gtk_editable_get_text(GTK_EDITABLE(app->entry_pass));
-    const char *host = gtk_editable_get_text(GTK_EDITABLE(app->entry_host));
+    const char *user = gtk_editable_get_text(
+        GTK_EDITABLE(app->entry_user));
+    const char *pass = gtk_editable_get_text(
+        GTK_EDITABLE(app->entry_pass));
+    const char *host = gtk_editable_get_text(
+        GTK_EDITABLE(app->entry_host));
 
     if (!user || strlen(user) == 0) user = "auralis";
     if (!host || strlen(host) == 0) host = "auralis";
 
-    /* Switch to progress page */
+    app->backend_exited = FALSE;
+    app->backend_output_closed = FALSE;
+    app->backend_exit_ok = FALSE;
+    app->backend_success = FALSE;
+    app->backend_error[0] = '\0';
+
     gtk_stack_set_visible_child_name(GTK_STACK(app->stack), "progress");
     gtk_spinner_start(GTK_SPINNER(app->spinner));
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->progress_bar), 0.05);
-    gtk_label_set_text(GTK_LABEL(app->lbl_status), "Starting installation process...");
+    gtk_progress_bar_set_fraction(
+        GTK_PROGRESS_BAR(app->progress_bar), 0.05);
+    gtk_label_set_text(GTK_LABEL(app->lbl_status),
+                       "Starting installation process...");
 
-    /* Launch backend helper script */
     char *argv[] = {
         "/bin/sh",
         "/usr/local/bin/auralis-installer-backend",
@@ -181,8 +330,24 @@ static void do_start_installation(InstallerApp *app) {
     gint in_fd = -1;
     gint out_fd = -1;
     GError *err = NULL;
-    if (g_spawn_async_with_pipes(NULL, argv, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL,
-                                 &app->backend_pid, &in_fd, &out_fd, NULL, &err)) {
+
+    if (g_spawn_async_with_pipes(
+            NULL, argv, NULL, G_SPAWN_DO_NOT_REAP_CHILD,
+            NULL, NULL, &app->backend_pid,
+            &in_fd, &out_fd, NULL, &err)) {
+
+        app->io_channel = g_io_channel_unix_new(out_fd);
+        g_io_channel_set_encoding(app->io_channel, NULL, NULL);
+        g_io_channel_set_close_on_unref(app->io_channel, TRUE);
+
+        g_io_add_watch(
+            app->io_channel,
+            G_IO_IN | G_IO_HUP | G_IO_ERR | G_IO_NVAL,
+            on_backend_output, app);
+
+        g_child_watch_add(
+            app->backend_pid, on_backend_exit, app);
+
         /* Send the password through stdin, never through process arguments. */
         GIOChannel *input_channel = g_io_channel_unix_new(in_fd);
         g_io_channel_set_encoding(input_channel, NULL, NULL);
@@ -198,25 +363,36 @@ static void do_start_installation(InstallerApp *app) {
         }
 
         if (write_status == G_IO_STATUS_NORMAL) {
-            write_status = g_io_channel_flush(input_channel, &write_error);
+            write_status = g_io_channel_flush(
+                input_channel, &write_error);
         }
 
         g_io_channel_unref(input_channel);
 
         if (write_status != G_IO_STATUS_NORMAL) {
+            g_snprintf(app->backend_error,
+                       sizeof(app->backend_error),
+                       "Could not securely send password.");
+
+            gtk_spinner_stop(GTK_SPINNER(app->spinner));
             gtk_label_set_text(GTK_LABEL(app->lbl_status),
-                               "Error: Could not securely send password.");
-            if (write_error) {
-                g_error_free(write_error);
-            }
-            return;
+                               app->backend_error);
+
+            if (write_error) g_error_free(write_error);
         }
 
-        app->io_channel = g_io_channel_unix_new(out_fd);
-        g_io_channel_set_encoding(app->io_channel, NULL, NULL);
-        g_io_add_watch(app->io_channel, G_IO_IN | G_IO_HUP, on_backend_output, app);
     } else {
-        gtk_label_set_text(GTK_LABEL(app->lbl_status), "Error: Failed to launch installer backend.");
+        gtk_spinner_stop(GTK_SPINNER(app->spinner));
+
+        if (err) {
+            gtk_label_set_text(
+                GTK_LABEL(app->lbl_status), err->message);
+            g_error_free(err);
+        } else {
+            gtk_label_set_text(
+                GTK_LABEL(app->lbl_status),
+                "Error: Failed to launch installer backend.");
+        }
     }
 }
 
@@ -266,9 +442,22 @@ static void on_install_now_clicked(GtkWidget *btn, gpointer data) {
         return;
     }
 
-    const char *target = gtk_combo_box_get_active_id(GTK_COMBO_BOX(app->combo_targets));
-    if (!target || strlen(target) == 0) target = "/dev/sda";
-    snprintf(app->selected_target, sizeof(app->selected_target), "%s", target);
+    const char *target =
+        gtk_combo_box_get_active_id(GTK_COMBO_BOX(app->combo_targets));
+
+    if (!target || strlen(target) == 0 || strcmp(target, "none") == 0) {
+        GtkWidget *dialog = gtk_message_dialog_new(
+            GTK_WINDOW(app->window), GTK_DIALOG_MODAL,
+            GTK_MESSAGE_ERROR, GTK_BUTTONS_OK,
+            "No suitable installation target is available.");
+        g_signal_connect(dialog, "response",
+                         G_CALLBACK(on_error_dialog_response), NULL);
+        gtk_widget_set_visible(dialog, TRUE);
+        return;
+    }
+
+    snprintf(app->selected_target, sizeof(app->selected_target),
+             "%s", target);
 
     if (strcmp(app->selected_mode, "native") == 0) {
         /* Ask for confirmation before wiping disk in native mode */
@@ -324,9 +513,9 @@ static void on_continue_clicked(GtkWidget *btn, gpointer data) {
     } else {
         strcpy(app->selected_mode, "native");
         gtk_label_set_text(GTK_LABEL(app->lbl_target_info),
-            "Mode: Native Drive Install (Entire Disk or Partition)\n"
-            "Formats the selected drive with GPT, EFI System Partition, and ext4 rootfs.\n"
-            "Warning: Back up existing data on the target partition before proceeding.");
+            "Mode: Native Drive Install (Entire Disk)\n"
+            "Erases the entire selected disk and creates GPT, EFI, and ext4 partitions.\n"
+            "WARNING: All data on the selected disk will be permanently erased.");
     }
 
     populate_targets(app);
@@ -415,10 +604,10 @@ static void activate(GtkApplication *gtk_app, gpointer user_data) {
     /* Card 2: Native Drive Install */
     GtkWidget *card_native = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     gtk_widget_add_css_class(card_native, "mode-card");
-    app->radio_native = gtk_check_button_new_with_label("Native Disk Installation (Entire Drive or Partition)");
+    app->radio_native = gtk_check_button_new_with_label("Native Disk Installation (Entire Drive)");
     gtk_widget_add_css_class(app->radio_native, "mode-radio");
     gtk_check_button_set_group(GTK_CHECK_BUTTON(app->radio_native), GTK_CHECK_BUTTON(app->radio_loopback));
-    GtkWidget *lbl_native_desc = gtk_label_new("Installs natively to an entire hard drive, SSD, or dedicated partition. Formats as ext4 with EFI bootloader.");
+    GtkWidget *lbl_native_desc = gtk_label_new("Installs to an entire hard drive or SSD. Erases the disk and creates EFI and ext4 partitions.");
     gtk_label_set_wrap(GTK_LABEL(lbl_native_desc), TRUE);
     gtk_widget_add_css_class(lbl_native_desc, "mode-desc");
     gtk_box_append(GTK_BOX(card_native), app->radio_native);

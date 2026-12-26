@@ -71,6 +71,11 @@ wget
 tar
 xz-utils
 zstd
+parted
+util-linux
+grub2-common
+grub-efi-amd64-bin
+grub-efi-amd64
 
 # Fonts & Icon Infrastructure
 fonts-noto-core
